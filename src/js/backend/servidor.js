@@ -973,8 +973,10 @@ const rotas = {
       add('Mais vendidos', r.mais_vendidos.map((x, i) => ({
         'Posição': i + 1, 'Produto': x.produto, 'Referência': x.referencia || '',
         'Fornecedor': x.consignado ? (x.fornecedor || '') : '',
+        'Cor e tamanho (peças)': (x.variacoes || []).filter(v => v.cor || v.tamanho)
+          .map(v => `${[v.cor, v.tamanho].filter(Boolean).join(' ')}: ${v.pecas}`).join('; '),
         'Peças': x.qtd, 'Recebido': a2(x.recebido)
-      })), [9, 34, 14, 22, 8, 13]);
+      })), [9, 34, 14, 22, 40, 8, 13]);
     }
     if (r.loja_id) {
       // Por loja (v3.33.0): abertura e fechamento de cada caixa no período

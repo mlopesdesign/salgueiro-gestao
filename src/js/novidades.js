@@ -3,6 +3,13 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.42.1',
+    data: '2026-11-30',
+    itens: [
+      '🎨 MAIS VENDIDOS COM COR E TAMANHO. Em Relatórios → Mais vendidos e na seção "Mais vendidos" do Relatório de Evento, cada produto mostra embaixo do nome as cores e tamanhos que saíram e quantas peças de cada (ex.: "Branca · M 27", "Preta · G 18"), da que mais vendeu para a que menos vendeu. O Excel e o CSV trazem a mesma informação numa coluna.',
+    ],
+  },
+  {
     versao: '3.42.0',
     data: '2026-11-30',
     itens: [

@@ -8,7 +8,9 @@
 
 ## Sessão 30/11/2026
 
-- v3.42.0 (pedidos do cliente): cortesia pelo custo no relatório; cortesia de consignado repassa só o custo (com migração dos pendentes); peça consignada que volta em troca é abatida no dia da troca e a que sai entra no repasse; seção "Cortesias de consignado". Build + Setup prontos em instalador/. **NÃO PUBLICADA** — aguardando ordem do Marcio.
+- v3.42.1: Mais vendidos com cor e tamanho (pedido do cliente). Publicada.
+- Loja Virtual em andamento no ramo `loja-virtual` (modo de teste instalado na máquina do Marcio; site com plugin 1.4.0, aguardando OK para zerar o teste). PAUSADA para a 3.42.1.
+- v3.42.0 (pedidos do cliente): cortesia pelo custo no relatório; cortesia de consignado repassa só o custo (com migração dos pendentes); peça consignada que volta em troca é abatida no dia da troca e a que sai entra no repasse; seção "Cortesias de consignado". Build + Setup em instalador/. **PUBLICADA** em 30/11 19:17 (Latest), download conferido pelo SHA.
 
 ## Sessão 19/11/2026
 
@@ -38,7 +40,7 @@
 
 | Item | Valor |
 |---|---|
-| **Versão atual** | 3.42.0 — cortesia pelo custo · consignado em cortesia e trocas (30/11/2026) · gerada, não publicada (publicada: 3.41.2) |
+| **Versão atual** | 3.42.1 — Mais vendidos com cor e tamanho (30/11/2026) · publicada |
 | **Data do último build** | 2026-11-09 |
 | **Máquina de trabalho** | Desktop — `E:\Projetos\LOJA FISICA SALGUEIRO V2` |
 | **session-lock** | gravado em 2026-08-04 pelo desktop (D:) — pode estar desatualizado |

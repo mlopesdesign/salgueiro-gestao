@@ -857,6 +857,14 @@ Escolha o período. Traz o total vendido, número de vendas, ticket médio, e as
 
 Comparativo de faturamento entre lojas, quando há mais de uma cadastrada.
 
+### Mais vendidos
+
+Os produtos em ordem de peças vendidas no período (líquido de devoluções; troca não conta), com a receita e a coluna de cada loja.
+
+Embaixo do nome de cada produto aparecem as **cores e tamanhos** que saíram e quantas peças de cada — por exemplo *Branca · M 27*, *Preta · G 18* —, da que mais vendeu para a que menos vendeu. Serve para saber o que repor. A soma das etiquetas é sempre o total de peças do produto. Produto sem cor e tamanho (cor "Única", tamanho "U") não mostra etiqueta. O **Exportar CSV** traz a mesma informação na coluna *Cor e tamanho (peças)*.
+
+A seção **🏆 Mais vendidos** do Relatório de Evento mostra as cores e tamanhos do mesmo jeito (desde a 3.42.1).
+
 ### Consignados
 
 Vendas de peças consignadas por fornecedor, com o valor do repasse.
@@ -905,6 +913,7 @@ relatório "por dia". Por isso aqui o período é por **data E hora**.
 | Cortesias (brindes) | O que foi dado, para quem, quem autorizou e o custo |
 | Cortesias de consignado | Peças de fornecedor dadas como brinde — o fornecedor recebe só o custo |
 | Descontos no fechamento | Todo desconto dado no total da venda, com a origem |
+| Mais vendidos | Ranking de produtos do evento, com as cores e tamanhos vendidos de cada um |
 | Por vendedor(a) / Por categoria | Quebras extras |
 
 **O fechamento** segue esta conta, de cima para baixo:

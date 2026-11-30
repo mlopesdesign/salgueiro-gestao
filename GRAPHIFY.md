@@ -3,7 +3,7 @@
 > Mapa técnico gerado automaticamente por `tools/graphify.js`.
 > **Não edite à mão.** Regere com `node tools/graphify.js` a cada alteração estrutural.
 
-**Versão:** 3.42.0 · **Gerado em:** 2026-11-30
+**Versão:** 3.42.1 · **Gerado em:** 2026-11-30
 **Aplicação:** `br.com.mllopes.salgueirogestao` (Neutralino 6 + WebView2)
 **Cliente:** Boutique do Salgueiro · **Autor:** ML Lopes Design
 
@@ -97,7 +97,7 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `produtos.js` | 465 | 7 | excluirCategoria, excluirProduto, listarCategorias, listarProdutos, obterProduto, salvarCategoria, salvarProduto |
 | `recuperar-vendas.js` | 148 | 3 | OBS_RECUPERADA, confirmar, posicao, previa |
 | `rede.js` | 181 | 3 | SOMENTE_LOCAL, imprimir, iniciar, listarImpressoras, parar, preparar, status |
-| `relatorios.js` | 1817 | 23 | TAXAS_PADRAO, comprasAcompanhadas, consigTrocas, consignadosMensal, curvaAbc, estoqueDetalhado, eventosVenda, maisVendidos, +7 |
+| `relatorios.js` | 1854 | 23 | TAXAS_PADRAO, comprasAcompanhadas, consigTrocas, consignadosMensal, curvaAbc, estoqueDetalhado, eventosVenda, maisVendidos, +7 |
 | `trocas.js` | 464 | 4 | DESTINOS, registrar, registrarRapida |
 | `updater.js` | 59 | 1 | verificarAtualizacao |
 | `util.js` | 77 | 4 | auditar, codigoInterno, dvEan13, hashSenha, verificarSenha |
@@ -111,7 +111,7 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `ambiente.js` | 980 | 19 |
 | `db.js` | 774 | 6 |
 | `servidor-rede-embutido.js` | 984 | 30 |
-| `servidor.js` | 3451 | 21 |
+| `servidor.js` | 3453 | 21 |
 
 ## 6. Telas (`src/js`)
 
@@ -129,10 +129,10 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `impressao.js` | 179 | LIMITES, PADRAO, aplicarEstiloImpressao, cssCupomArquivo, cssCupomTela |
 | `mensagens.js` | 758 | abrirBalao, encerrarTelaMensagens, iniciarMensagens, pararMensagens, viewMensagens |
 | `neutralino.js` | 2 | — |
-| `novidades.js` | 1238 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
+| `novidades.js` | 1245 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
 | `pdv.js` | 2659 | calcResgateLocal, imprimirVale, modalValeEmitido, viewPdv |
 | `ranking.js` | 360 | viewRanking |
-| `relatorios.js` | 1976 | viewRelatorios |
+| `relatorios.js` | 1990 | viewRelatorios |
 
 ---
 

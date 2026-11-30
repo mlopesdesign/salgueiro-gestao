@@ -298,6 +298,38 @@ function maisVendidos(db, p) {
   };
   soma(vend, 1); soma(dev, -1);
 
+  // Cor e tamanho vendidos de cada produto (v3.42.1, pedido do cliente): mesma
+  // conta do produto (vendido − devolvido, troca fora), por variação.
+  const vendVar = db.prepare(`
+    SELECT va.produto_id id, va.id variacao_id, COALESCE(va.cor,'') cor, COALESCE(va.tamanho,'') tamanho,
+           SUM(vi.qtd) pecas
+    FROM venda_itens vi
+    JOIN vendas v ON v.id = vi.venda_id
+    JOIN variacoes va ON va.id = vi.variacao_id
+    WHERE v.status='concluida' AND date(v.criado_em) BETWEEN ? AND ? ${filtroLoja}
+    GROUP BY va.id
+  `).all(...params);
+  const devVar = db.prepare(`
+    SELECT di.variacao_id, SUM(di.qtd) pecas
+    FROM devolucao_itens di
+    JOIN devolucoes d ON d.id = di.devolucao_id AND COALESCE(d.tipo,'') <> 'troca'
+    JOIN vendas vs ON vs.id = d.venda_id
+    WHERE vs.status='concluida' AND date(vs.criado_em) BETWEEN ? AND ? ${filtroLojaDev}
+    GROUP BY di.variacao_id
+  `).all(...params);
+  const _devV = new Map(devVar.map(x => [x.variacao_id, Number(x.pecas) || 0]));
+  const varsDe = new Map();
+  for (const x of vendVar) {
+    const pc = arred((Number(x.pecas) || 0) - (_devV.get(x.variacao_id) || 0));
+    if (pc <= 0) continue;
+    const cor = x.cor && x.cor !== 'Única' ? x.cor : '';
+    const tamanho = x.tamanho && x.tamanho !== 'U' ? x.tamanho : '';
+    if (!varsDe.has(x.id)) varsDe.set(x.id, []);
+    varsDe.get(x.id).push({ cor, tamanho, pecas: pc });
+  }
+  for (const l of varsDe.values()) l.sort((a, b) => b.pecas - a.pecas ||
+    a.cor.localeCompare(b.cor) || a.tamanho.localeCompare(b.tamanho, 'pt-BR', { numeric: true }));
+
   const info = db.prepare(`SELECT pr.nome, COALESCE(pr.referencia,'') referencia,
       COALESCE(c.nome,'Sem categoria') categoria, pr.consignado
     FROM produtos pr LEFT JOIN categorias c ON c.id = pr.categoria_id WHERE pr.id = ?`);
@@ -318,7 +350,7 @@ function maisVendidos(db, p) {
     const i = info.get(id) || {};
     produtos.push({ id, nome: i.nome || `Produto #${id}`, referencia: i.referencia || '',
       categoria: i.categoria || 'Sem categoria', consignado: i.consignado ? 1 : 0,
-      pecas, receita, por_loja });
+      pecas, receita, por_loja, variacoes: varsDe.get(id) || [] });
   }
   produtos.sort((a, b) => b.pecas - a.pecas || b.receita - a.receita || a.nome.localeCompare(b.nome));
   const totPecas = arred(produtos.reduce((s, x) => s + x.pecas, 0));
@@ -1172,11 +1204,16 @@ function relatorioEvento(db, p) {
   const _mv = new Map();
   for (const x of prods) {
     const a = _mv.get(x.produto_id) || { produto_id: x.produto_id, produto: x.produto,
-      referencia: x.referencia, consignado: x.consignado, fornecedor: x.fornecedor, qtd: 0, recebido: 0 };
+      referencia: x.referencia, consignado: x.consignado, fornecedor: x.fornecedor, qtd: 0, recebido: 0, variacoes: [] };
     a.qtd += Number(x.qtd) || 0;
+    // cor e tamanho de cada variação vendida (v3.42.1, pedido do cliente)
+    a.variacoes.push({ cor: x.cor && x.cor !== 'Única' ? x.cor : '', tamanho: x.tamanho && x.tamanho !== 'U' ? x.tamanho : '',
+      pecas: Number(x.qtd) || 0 });
     a.recebido = arred(a.recebido + (x.recebido ?? x.total ?? 0));
     _mv.set(x.produto_id, a);
   }
+  for (const a of _mv.values()) a.variacoes.sort((x, y) => y.pecas - x.pecas ||
+    x.cor.localeCompare(y.cor) || x.tamanho.localeCompare(y.tamanho, 'pt-BR', { numeric: true }));
   const maisVendidos = [..._mv.values()].sort((a, b) =>
     (b.qtd - a.qtd) || (b.recebido - a.recebido) || String(a.produto).localeCompare(String(b.produto)));
 

@@ -394,6 +394,12 @@ Exporte em **PDF** ou **Excel**.
 
 ---
 
+## Quais cores e tamanhos mais venderam
+
+Menu **📈 Relatórios** → aba **Mais vendidos** (ou a seção 🏆 Mais vendidos do Relatório de Evento).
+Embaixo de cada produto aparecem as cores e tamanhos que saíram, com a quantidade de cada
+(ex.: *Branca · M 27*). Bom para saber o que repor.
+
 ## Ver os mais vendidos de um evento
 
 1. Menu **🏆 Ranking**

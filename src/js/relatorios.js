@@ -839,7 +839,8 @@ async function abaEvento(corpo, opcoes) {
         `<th class="num" style="width:40px">#</th><th>Produto</th><th>Ref.</th>
          <th class="num">Peças</th><th class="num">% das peças</th><th class="num">Recebido</th>`,
         mv.slice(0, LIM).map((x, i) => `<tr><td class="num"><b>${i + 1}º</b></td>
-          <td>${esc(x.produto)}${x.consignado ? `<br><small style="color:var(--dourado)">🤝 ${esc(x.fornecedor || 'consignado')}</small>` : ''}</td>
+          <td>${esc(x.produto)}${x.consignado ? `<br><small style="color:var(--dourado)">🤝 ${esc(x.fornecedor || 'consignado')}</small>` : ''}
+            ${_mvVars({ variacoes: x.variacoes })}</td>
           <td>${esc(x.referencia || '—')}</td>
           <td class="num"><b>${x.qtd}</b></td>
           <td class="num">${(Math.round(x.qtd * 1000 / totPecas) / 10).toLocaleString('pt-BR')}%</td>
@@ -1257,6 +1258,17 @@ async function abaAbc(corpo, per) {
 // Filtro: todas as lojas (total, com as peças de cada loja em colunas) ou uma
 // loja só. A escolha fica guardada enquanto o usuário troca o período.
 let _mvLoja = '';
+// Cor e tamanho vendidos do produto (v3.42.1): uma etiqueta por variação,
+// "Vermelho · M — 5". Produto sem variação (Única/U) não mostra nada.
+const _mvRot = (v) => [v.cor, v.tamanho].filter(Boolean).join(' · ');
+function _mvVars(x) {
+  const vs = (x.variacoes || []).filter(v => v.cor || v.tamanho);
+  if (!vs.length) return '';
+  return `<div class="mv-vars" style="display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px">${vs.map(v =>
+    `<span style="font-size:11.5px;padding:1px 8px;border:1px solid var(--borda);border-radius:10px;white-space:nowrap">
+      ${esc(_mvRot(v))} <b>${String(v.pecas).replace('.', ',')}</b></span>`).join('')}</div>`;
+}
+
 async function abaMaisVendidos(corpo, per) {
   const r = await api('relatorios:maisVendidos', { ...per, loja_id: _mvLoja || null });
   if (!r.ok) { toast(r.erro, true); return; }
@@ -1266,7 +1278,8 @@ async function abaMaisVendidos(corpo, per) {
   const linhas = r.produtos.map(x => `<tr>
     <td class="num" style="color:var(--texto-suave)">${x.pos}º</td>
     <td><b>${esc(x.nome)}</b>${x.referencia ? ` <small style="color:var(--texto-suave)">${esc(x.referencia)}</small>` : ''}
-      <br><small style="color:var(--texto-suave)">${esc(x.categoria)}${x.consignado ? ' · 🤝 consignado' : ''}</small></td>
+      <br><small style="color:var(--texto-suave)">${esc(x.categoria)}${x.consignado ? ' · 🤝 consignado' : ''}</small>
+      ${_mvVars(x)}</td>
     ${cols.map(c => `<td class="num">${x.por_loja[c.id] ? nf(x.por_loja[c.id].pecas) : '<span style="opacity:.35">—</span>'}</td>`).join('')}
     <td class="num"><b>${nf(x.pecas)}</b></td>
     <td class="num">${moeda(x.receita)}</td>
@@ -1307,8 +1320,9 @@ async function abaMaisVendidos(corpo, per) {
   };
   bloco.querySelector('#mv-exp').onclick = () =>
     baixarCsv(`mais-vendidos-${r.loja ? r.loja.toLowerCase().replace(/\s+/g, '-') : 'todas-as-lojas'}`,
-      ['Posição', 'Produto', 'Referência', 'Categoria', ...cols.map(c => `Peças ${c.nome}`), 'Peças', 'Receita (R$)', '% das peças'],
+      ['Posição', 'Produto', 'Referência', 'Categoria', 'Cor e tamanho (peças)', ...cols.map(c => `Peças ${c.nome}`), 'Peças', 'Receita (R$)', '% das peças'],
       r.produtos.map(x => [x.pos, x.nome, x.referencia, x.categoria,
+        (x.variacoes || []).filter(v => v.cor || v.tamanho).map(v => `${_mvRot(v)}: ${String(v.pecas).replace('.', ',')}`).join('; '),
         ...cols.map(c => x.por_loja[c.id] ? nf(x.por_loja[c.id].pecas) : 0),
         nf(x.pecas), x.receita.toFixed(2).replace('.', ','), String(x.pct).replace('.', ',') + '%']));
   corpo.appendChild(bloco);
