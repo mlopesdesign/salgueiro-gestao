@@ -3,6 +3,15 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.42.0',
+    data: '2026-11-30',
+    itens: [
+      '🎁 CORTESIA PELO CUSTO. No Relatório de Evento, o cartão "Total em cortesias" e a linha do fechamento mostram agora quanto custaram as peças dadas de brinde, e não o preço de venda delas. A cortesia continua fora do faturamento bruto.',
+      '🤝 CORTESIA DE CONSIGNADO: O FORNECEDOR RECEBE SÓ O CUSTO. Quando uma peça consignada sai como cortesia, o repasse ao fornecedor é só o custo da peça (antes ele recebia também uma fatia de um lucro que não existiu). Nova seção "🎁 Cortesias de consignado" no relatório, com a peça, para quem foi, quem autorizou e o valor a repassar. Os repasses de cortesia ainda não acertados foram recalculados.',
+      '🔁 TROCA DE CONSIGNADO NÃO PAGA DUAS VEZES. A peça consignada que volta numa troca, vendida num dia anterior, é abatida do repasse do fornecedor no dia da troca; a peça consignada que sai na troca entra no repasse. A tabela de consignados ganhou as colunas "Cortesias (custo)" e "± Trocas", e a prestação de contas do fornecedor mostra as trocas.',
+    ],
+  },
+  {
     versao: '3.41.2',
     data: '2026-11-19',
     itens: [

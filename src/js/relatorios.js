@@ -193,6 +193,7 @@ const _SECOES = [
   ['pagamentos', 'Formas de pagamento e taxas', true],
   ['consignado', 'Comissão de consignados', true],
   ['cortesias', 'Cortesias (brindes)', true],
+  ['cortesias_consig', 'Cortesias de consignado', true],
   ['descontos', 'Descontos no fechamento', true],
   ['vendas_custo', 'Vendas a preço de custo', true],
   ['vendedor', 'Por vendedor(a)', false],
@@ -351,8 +352,8 @@ async function abaEvento(corpo, opcoes) {
           <div class="valor">${moeda(_desc.valor)}</div>
           ${_subCard ? `<div class="ev-card-sub">${_desc.qtd} venda(s) com desconto no fechamento</div>` : ''}</div>
         <div class="card ev-card-abate"><div class="rotulo">Total em cortesias</div>
-          <div class="valor">${moeda(_cortesia.valor)}</div>
-          ${_subCard ? `<div class="ev-card-sub">${_cortesia.pecas} peça(s) · custo ${moeda(_cortesia.custo)}</div>` : ''}</div>
+          <div class="valor">${moeda(_cortesia.custo)}</div>
+          ${_subCard ? `<div class="ev-card-sub">${_cortesia.pecas} peça(s) · custo das peças · não entra no faturamento</div>` : ''}</div>
         ${_custo.qtd ? `
         <div class="card ev-card-abate"><div class="rotulo">Vendido a preço de custo</div>
           <div class="valor">${moeda(_custo.cobrado)}</div>
@@ -410,9 +411,9 @@ async function abaEvento(corpo, opcoes) {
           ${t.trocas.taxas ? `<tr class="ev-neg"><td>(–) Taxas da maquininha sobre as trocas</td>
             <td class="num">${moeda(t.trocas.taxas)}</td></tr>` : ''}` : ''}
           <tr class="ev-final"><td><b>Líquido a receber</b></td><td class="num"><b>${moeda(t.receber)}</b></td></tr>
-          ${t.cortesias && t.cortesias.qtd ? `<tr class="ev-neg"><td>Cortesias — ${t.cortesias.pecas} peça(s),
-            valor de tabela ${moeda(t.cortesias.valor)}</td>
-            <td class="num">custo ${moeda(t.cortesias.custo)}</td></tr>` : ''}
+          ${t.cortesias && t.cortesias.qtd ? `<tr class="ev-neg"><td>Total de cortesias — ${t.cortesias.pecas} peça(s), pelo custo
+            <small style="display:block;opacity:.75">não entra no faturamento; nas peças consignadas este custo é o que vai para o fornecedor</small></td>
+            <td class="num">${moeda(t.cortesias.custo)}</td></tr>` : ''}
         </tbody></table></div>`;
     }
 
@@ -553,6 +554,7 @@ async function abaEvento(corpo, opcoes) {
         `<th>Fornecedor</th><th class="num">Peças</th><th class="num">Valor de tabela</th>
          <th class="num">Desconto</th><th class="num">Recebido</th>
          <th class="num">Custo das peças</th><th class="num">+ Fatia do lucro</th>
+         <th class="num">+ Cortesias (custo)</th><th class="num">± Trocas</th>
          <th class="num">= Repasse</th><th class="num">Sobra p/ a loja</th><th class="num">A pagar</th><th></th>`,
         r.por_fornecedor.map(g => `<tr><td>${esc(g.fornecedor)}</td><td class="num">${g.pecas}</td>
           <td class="num">${moeda(g.venda)}</td>
@@ -560,6 +562,8 @@ async function abaEvento(corpo, opcoes) {
           <td class="num"><b>${moeda(g.recebido ?? g.venda)}</b></td>
           <td class="num">${moeda(g.custo)}</td>
           <td class="num">${moeda(g.lucro_fornecedor)}</td>
+          <td class="num">${(g.cortesia_repasse || 0) > 0.005 ? `${moeda(g.cortesia_repasse)}<small style="display:block;opacity:.7">${g.cortesia_pecas} peça(s)</small>` : '—'}</td>
+          <td class="num">${Math.abs(g.trocas_saldo || 0) > 0.005 ? `<b style="color:${g.trocas_saldo < 0 ? 'var(--vermelho)' : 'inherit'}">${g.trocas_saldo < 0 ? '−' : '+'}${moeda(Math.abs(g.trocas_saldo))}</b>` : '—'}</td>
           <td class="num"><b>${moeda(g.comissao_ajustada)}</b></td>
           <td class="num">${moeda(g.loja_real ?? g.parte_loja)}</td>
           <td class="num">${moeda(g.pendente)}</td>
@@ -567,7 +571,7 @@ async function abaEvento(corpo, opcoes) {
             data-fnome="${esc(g.fornecedor)}"
             title="Imprimir recibo de prestação de contas"
             style="font-size:15px;padding:2px 7px;cursor:pointer;background:none;border:1px solid var(--borda);border-radius:6px;line-height:1">🖨️</button></td></tr>`).join('') +
-        `<tr><td colspan="11" style="font-size:11.5px;color:var(--texto-suave);padding-top:8px;line-height:1.5">
+        `<tr><td colspan="13" style="font-size:11.5px;color:var(--texto-suave);padding-top:8px;line-height:1.5">
           O fornecedor recebe o <b>custo da peça de volta</b> mais a fatia combinada
           <b>do lucro</b> (venda − custo) — não uma porcentagem do preço de venda.
           Por isso o repasse costuma ser maior que a porcentagem combinada.</td></tr>` +
@@ -575,7 +579,7 @@ async function abaEvento(corpo, opcoes) {
         // lados o dividem. Vendas gravadas ANTES disso ficaram com a base cheia
         // — a diferença aparece aqui em vez de passar despercebida.
         (r.por_fornecedor.some(g => (g.dif_desconto || 0) > 0.005)
-          ? `<tr><td colspan="11" style="font-size:11.5px;padding-top:6px;line-height:1.5;
+          ? `<tr><td colspan="13" style="font-size:11.5px;padding-top:6px;line-height:1.5;
               background:rgba(184,135,59,.12)">
           ℹ️ <b>Período inclui vendas anteriores à v3.14.0.</b>
           Nelas o repasse foi originalmente gravado sobre o valor de tabela — o coluna
@@ -585,10 +589,29 @@ async function abaEvento(corpo, opcoes) {
             `<br>${esc(g.fornecedor)}: gravado ${moeda(g.comissao)}; recalculado ${moeda(g.comissao_ajustada)}
              — ajuste de <b>${moeda(g.dif_desconto)}</b> a favor da loja.`).join('')}
           </td></tr>`
-          : (_temDescCons ? `<tr><td colspan="11" style="font-size:11.5px;color:var(--texto-suave);padding-top:6px">
+          : (_temDescCons ? `<tr><td colspan="13" style="font-size:11.5px;color:var(--texto-suave);padding-top:6px">
               Houve desconto em vendas com peça consignada. Desde a versão 3.14.0 o abatimento
               é dividido entre a loja e o fornecedor, na mesma proporção do acerto.</td></tr>` : '')),
         '', '', 'ev-s-consignados');
+
+      // Trocas com peça consignada (v3.42.0): saiu soma, voltou abate.
+      const _ct = r.consig_trocas || [];
+      if (_ct.length) {
+        secH += tabela('🔁 Consignados nas trocas',
+          `<th>Data / hora</th><th>Movimento</th><th>Fornecedor</th><th>Produto</th>
+           <th class="num">Qtd</th><th class="num">Custo</th><th class="num">Repasse</th>`,
+          _ct.map(m => `<tr><td>${dataBr(String(m.data).slice(0, 10))} <small>${esc(String(m.data).slice(11, 16))}</small></td>
+            <td>${m.tipo === 'saiu' ? 'Saiu na troca <small>(soma ao repasse)</small>'
+              : `Voltou na troca <small>(abate — ${m.venda_origem_em ? 'vendida em ' + dataBr(String(m.venda_origem_em).slice(0, 10)) : 'troca sem venda de origem'})</small>`}</td>
+            <td>${esc(m.fornecedor)}</td><td>${esc(m.produto)}</td><td class="num">${m.qtd}</td>
+            <td class="num">${moeda(m.custo)}</td>
+            <td class="num"><b style="color:${m.tipo === 'saiu' ? 'inherit' : 'var(--vermelho)'}">${m.tipo === 'saiu' ? '+' : '−'}${moeda(m.repasse)}</b></td></tr>`).join('')
+          + `<tr><td colspan="7" style="font-size:11.5px;color:var(--texto-suave);padding-top:8px;line-height:1.5">
+              A peça consignada que <b>volta</b> numa troca já tinha sido repassada no dia em que foi vendida.
+              Ela é abatida aqui, para o fornecedor não receber duas vezes quando a peça for vendida de novo.
+              A peça que <b>sai</b> na troca entra no repasse. O saldo está na coluna “± Trocas” acima.</td></tr>`,
+          '', '', 'ev-s-consig-trocas');
+      }
 
       // Peça consignada que não entrou em nenhum repasse (v3.20.1).
       // É o que explica o cartão do topo somar mais que esta tabela.
@@ -632,6 +655,26 @@ async function abaEvento(corpo, opcoes) {
            <td class="num"><b>${moeda(c.custo)}</b></td></tr>`,
         '<span class="ev-dica" style="margin-left:auto">Saíram do estoque · não entram no faturamento</span>',
         '', 'ev-s-cortesias');
+    }
+
+    // Cortesias de consignado (v3.42.0): o fornecedor recebe SÓ O CUSTO.
+    if (s.cortesias_consig && (r.cortesias_consig || []).length) {
+      _addNav('ev-s-cortesias-consig', '🎁 Cortesias de consignado');
+      const cc = r.cortesias_consig;
+      const _tq = cc.reduce((a, x) => a + (Number(x.qtd) || 0), 0);
+      const _tr = cc.reduce((a, x) => a + (Number(x.repasse) || 0), 0);
+      secH += tabela('🎁 Cortesias de consignado — repasse do custo ao fornecedor',
+        `<th>Venda</th><th>Data / hora</th><th>Fornecedor</th><th>Produto</th><th>Para quem</th>
+         <th>Autorizado por</th><th class="num">Peças</th><th class="num">Custo = repasse</th>`,
+        cc.map(x => `<tr><td>#${x.venda_id}</td>
+          <td>${dataBr(x.data)} <small>${esc(x.hora)}</small></td>
+          <td>${esc(x.fornecedor)}</td><td>${esc(x.produto)}</td>
+          <td><b>${esc(x.beneficiario || '—')}</b></td><td>${esc(x.autorizado_por || '—')}</td>
+          <td class="num">${x.qtd}</td><td class="num"><b>${moeda(x.repasse)}</b></td></tr>`).join('')
+        + `<tr class="ev-final"><td colspan="6"><b>Total a repassar pelas cortesias</b></td>
+           <td class="num"><b>${_tq}</b></td><td class="num"><b>${moeda(_tr)}</b></td></tr>`,
+        '<span class="ev-dica" style="margin-left:auto">A loja deu a peça · o fornecedor recebe só o custo · já somado na comissão</span>',
+        '', 'ev-s-cortesias-consig');
     }
 
     // Todo desconto dado no FECHAMENTO da venda, autorizado ou não (v3.9.0).

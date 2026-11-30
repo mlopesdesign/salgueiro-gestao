@@ -146,4 +146,34 @@ function registrarSaida(db, vendaId, variacaoId, qtd, valorCobrado) {
   return valorForn;
 }
 
-export { resumo, listar, acertar, estornarDevolucao, registrarSaida };
+// v3.42.0 — CORTESIA DE CONSIGNADO repassa só o CUSTO ao fornecedor.
+// Até a 3.41.x a peça consignada dada como cortesia gerava repasse cheio
+// (custo + fatia de um lucro que não existiu). Conserta os repasses AINDA
+// PENDENTES; os já acertados (pagos) ficam como foram. Mesma conta de
+// pdv.registrarVenda: fração da cortesia sobre a base da venda.
+// Chamada uma vez pela migração do boot (servidor.js). Devolve quantas linhas mudou.
+function corrigirCortesiasPendentes(db) {
+  const linhas = db.prepare(`
+    SELECT cg.id, cg.valor_venda, cg.valor_custo, cg.pct_fornecedor,
+           v.subtotal, v.desconto,
+           (SELECT COALESCE(SUM(vp.cortesia_valor),0) FROM venda_pagamentos vp
+             WHERE vp.venda_id = v.id AND vp.forma = 'cortesia') cortesia
+      FROM consignacoes cg JOIN vendas v ON v.id = cg.venda_id
+     WHERE cg.status = 'pendente'
+       AND EXISTS (SELECT 1 FROM venda_pagamentos vp WHERE vp.venda_id = v.id AND vp.forma = 'cortesia')
+  `).all();
+  const upd = db.prepare('UPDATE consignacoes SET valor_venda=?, valor_fornecedor=?, valor_loja=? WHERE id=?');
+  let n = 0;
+  for (const c of linhas) {
+    const base = (Number(c.subtotal) || 0) - ((Number(c.desconto) || 0) - (Number(c.cortesia) || 0));
+    const frac = base > 0 ? Math.min(1, (Number(c.cortesia) || 0) / base) : 1;
+    const pago = arred((Number(c.valor_venda) || 0) * (1 - frac));
+    const custo = Number(c.valor_custo) || 0;
+    const forn = arred(custo + (pago - custo * (1 - frac)) * (Number(c.pct_fornecedor) || 0) / 100);
+    upd.run(pago, forn, arred(pago - forn), c.id);
+    n++;
+  }
+  return n;
+}
+
+export { resumo, listar, acertar, estornarDevolucao, registrarSaida, corrigirCortesiasPendentes };

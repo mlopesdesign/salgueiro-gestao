@@ -6,6 +6,10 @@
 ---
 
 
+## Sessão 30/11/2026
+
+- v3.42.0 (pedidos do cliente): cortesia pelo custo no relatório; cortesia de consignado repassa só o custo (com migração dos pendentes); peça consignada que volta em troca é abatida no dia da troca e a que sai entra no repasse; seção "Cortesias de consignado". Build + Setup prontos em instalador/. **NÃO PUBLICADA** — aguardando ordem do Marcio.
+
 ## Sessão 19/11/2026
 
 - Terminal: ⚙ do canto vira item "Ajustes deste caixa" no menu, abaixo de Mensagens (correção do Marcio: abaixo de Mensagens, não de Configurações). 3.41.2 + terminal 1.0.2.
@@ -34,7 +38,7 @@
 
 | Item | Valor |
 |---|---|
-| **Versão atual** | 3.41.2 — Ajustes do caixa no menu + Terminal 1.0.2 (19/11/2026) · publicada |
+| **Versão atual** | 3.42.0 — cortesia pelo custo · consignado em cortesia e trocas (30/11/2026) · gerada, não publicada (publicada: 3.41.2) |
 | **Data do último build** | 2026-11-09 |
 | **Máquina de trabalho** | Desktop — `E:\Projetos\LOJA FISICA SALGUEIRO V2` |
 | **session-lock** | gravado em 2026-08-04 pelo desktop (D:) — pode estar desatualizado |

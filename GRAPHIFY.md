@@ -3,7 +3,7 @@
 > Mapa técnico gerado automaticamente por `tools/graphify.js`.
 > **Não edite à mão.** Regere com `node tools/graphify.js` a cada alteração estrutural.
 
-**Versão:** 3.41.2 · **Gerado em:** 2026-11-19
+**Versão:** 3.42.0 · **Gerado em:** 2026-11-30
 **Aplicação:** `br.com.mllopes.salgueirogestao` (Neutralino 6 + WebView2)
 **Cliente:** Boutique do Salgueiro · **Autor:** ML Lopes Design
 
@@ -76,7 +76,7 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `codigos.js` | 236 | 3 | LIMITE_RESTAURACAO, MIGR_CHAVE, REVERTE_CHAVE, SEQ_INICIAL, _zerarMarcaTeste, codigoAposentado, definirMarcaExterna, etiquetasATrocar, +8 |
 | `compras.js` | 157 | 8 | cancelarCompra, criarCompra, excluirFornecedor, listarCompras, listarFornecedores, obterCompra, receberCompra, salvarFornecedor |
 | `config.js` | 86 | 2 | obter, salvar |
-| `consignacao.js` | 149 | 5 | acertar, estornarDevolucao, listar, registrarSaida, resumo |
+| `consignacao.js` | 179 | 6 | acertar, corrigirCortesiasPendentes, estornarDevolucao, listar, registrarSaida, resumo |
 | `crediario.js` | 109 | 5 | aniversariantes, excluirCliente, obterCliente, parcelasAbertas, receberParcela |
 | `dashboard.js` | 275 | 2 | resumo |
 | `devolucoes.js` | 153 | 4 | estornarPontos, itensVenda, listar, registrar |
@@ -91,13 +91,13 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `lojas.js` | 99 | 5 | arred, desativar, excluir, listar, lojaPadrao, salvar |
 | `mensagens.js` | 406 | 21 | JANELA_POPUP_H, ONLINE_TTL_S, confirmarAviso, contatos, encerrarAviso, enviar, enviarAviso, historico, +4 |
 | `nuvem.js` | 353 | 14 | desconectar, fazerBackup, fazerBackupTodos, iniciarOAuth, obterStatus, precisaBackupDiario, registrarOAuthListener, salvarClientId |
-| `pdv.js` | 722 | 15 | abrirCaixa, assumirCaixa, caixaAtual, caixasAbertosDeOutros, cancelarVenda, fecharCaixa, listarVendas, listarVendasGeral, +5 |
+| `pdv.js` | 730 | 15 | abrirCaixa, assumirCaixa, caixaAtual, caixasAbertosDeOutros, cancelarVenda, fecharCaixa, listarVendas, listarVendasGeral, +5 |
 | `permissoes.js` | 103 | 4 | CATALOGO, DEFAULTS, TODAS, efetivas, normalizar, pode, veValoresCaixa |
 | `pontos.js` | 110 | 9 | ajustar, calcularGanho, calcularResgate, creditar, debitar, getConfig, historico, saldo, +1 |
 | `produtos.js` | 465 | 7 | excluirCategoria, excluirProduto, listarCategorias, listarProdutos, obterProduto, salvarCategoria, salvarProduto |
 | `recuperar-vendas.js` | 148 | 3 | OBS_RECUPERADA, confirmar, posicao, previa |
 | `rede.js` | 181 | 3 | SOMENTE_LOCAL, imprimir, iniciar, listarImpressoras, parar, preparar, status |
-| `relatorios.js` | 1677 | 22 | TAXAS_PADRAO, comprasAcompanhadas, consignadosMensal, curvaAbc, estoqueDetalhado, eventosVenda, maisVendidos, pecasParadas, +6 |
+| `relatorios.js` | 1817 | 23 | TAXAS_PADRAO, comprasAcompanhadas, consigTrocas, consignadosMensal, curvaAbc, estoqueDetalhado, eventosVenda, maisVendidos, +7 |
 | `trocas.js` | 464 | 4 | DESTINOS, registrar, registrarRapida |
 | `updater.js` | 59 | 1 | verificarAtualizacao |
 | `util.js` | 77 | 4 | auditar, codigoInterno, dvEan13, hashSenha, verificarSenha |
@@ -111,7 +111,7 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `ambiente.js` | 980 | 19 |
 | `db.js` | 774 | 6 |
 | `servidor-rede-embutido.js` | 984 | 30 |
-| `servidor.js` | 3369 | 21 |
+| `servidor.js` | 3451 | 21 |
 
 ## 6. Telas (`src/js`)
 
@@ -129,10 +129,10 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `impressao.js` | 179 | LIMITES, PADRAO, aplicarEstiloImpressao, cssCupomArquivo, cssCupomTela |
 | `mensagens.js` | 758 | abrirBalao, encerrarTelaMensagens, iniciarMensagens, pararMensagens, viewMensagens |
 | `neutralino.js` | 2 | — |
-| `novidades.js` | 1229 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
+| `novidades.js` | 1238 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
 | `pdv.js` | 2659 | calcResgateLocal, imprimirVale, modalValeEmitido, viewPdv |
 | `ranking.js` | 360 | viewRanking |
-| `relatorios.js` | 1933 | viewRelatorios |
+| `relatorios.js` | 1976 | viewRelatorios |
 
 ---
 

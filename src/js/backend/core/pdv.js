@@ -376,7 +376,7 @@ function registrarVenda(db, p, quem) {
     cortesiaTotal = arred(cortesiaTotal + arred(v));
   }
   // Consignado também pode sair como cortesia: a loja não recebe nada, mas a
-  // consignação é gerada normalmente — o fornecedor continua a receber a parte dele.
+  // consignação é gerada normalmente — o fornecedor recebe o CUSTO da peça (v3.42.0).
   // O acréscimo da taxa entra no que o cliente paga, mas NÃO no preço da peça:
   // a soma dos itens continua sendo o custo, e o total fica subtotal+acréscimo.
   // ── Frete (v3.31.0) ─────────────────────────────────────────────────────────
@@ -530,9 +530,8 @@ function registrarVenda(db, p, quem) {
         // Aplicando o mesmo fator da venda ao valor do item, o desconto passa a
         // ser dividido na proporção já combinada com o fornecedor.
         //
-        // A CORTESIA fica de fora do fator: nela `total` é zero e o fornecedor
-        // continua recebendo o acerto cheio (regra da v2.2.0) — quem dá o
-        // brinde é a loja, não ele.
+        // A CORTESIA fica de fora deste fator e é tratada logo abaixo
+        // (v3.42.0): o fornecedor recebe só o custo da parte dada como brinde.
         const baseVenda = arred(subtotal - descontoGeral);
         const fatorDesc = subtotal > 0 ? baseVenda / subtotal : 1;
         const valorConsig = arred(i.total * fatorDesc);
@@ -543,10 +542,19 @@ function registrarVenda(db, p, quem) {
         // intencional — vender a custo significa abrir mão da margem, e a
         // margem da peça consignada é justamente a parte da loja. O fornecedor
         // não perde nada: recebe de volta o que a peça vale para ele.
-        const lucro = arred(valorConsig - custoTotal);
+        // CORTESIA DE CONSIGNADO (v3.42.0, pedido do cliente): na parte dada
+        // como brinde a loja não recebe nada, e o fornecedor recebe SÓ O CUSTO
+        // da peça — nada de fatia do lucro, porque não houve lucro. Na parte
+        // paga (cortesia parcial) a conta continua a mesma de sempre.
+        //   fração da cortesia = cortesia ÷ (subtotal − desconto do fechamento)
+        //   repasse = custo inteiro + % × (parte paga − custo da parte paga)
+        // Sem cortesia a fração é 0 e a conta é idêntica à de antes.
+        const fracCort = (cortesiaTotal > 0 && baseVenda > 0) ? Math.min(1, cortesiaTotal / baseVenda) : 0;
+        const valorPago = arred(valorConsig * (1 - fracCort));
+        const lucro = arred(valorPago - custoTotal * (1 - fracCort));
         const valorForn = arred(custoTotal + lucro * pr.pct_fornecedor / 100);
-        insConsig.run(vendaId, pr.id, pr.fornecedor_id, i.qtd, valorConsig, custoTotal,
-                      pr.pct_fornecedor, valorForn, arred(valorConsig - valorForn));
+        insConsig.run(vendaId, pr.id, pr.fornecedor_id, i.qtd, valorPago, custoTotal,
+                      pr.pct_fornecedor, valorForn, arred(valorPago - valorForn));
       }
     }
 

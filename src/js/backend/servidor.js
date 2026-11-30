@@ -919,7 +919,7 @@ const rotas = {
         { Indicador: 'Vendas do Salgueiro', Valor: a2(((q.origem || {}).proprio || {}).total || 0) },
         { Indicador: 'Vendas de consignados', Valor: a2(((q.origem || {}).consignado || {}).total || 0) },
         { Indicador: 'Total em descontos', Valor: a2((q.descontos || {}).valor || 0) },
-        { Indicador: 'Total em cortesias', Valor: a2((q.cortesias || {}).valor || 0) },
+        { Indicador: 'Total em cortesias (custo)', Valor: a2((q.cortesias || {}).custo || 0) },
         { Indicador: 'Valor de tabela das peças', Valor: a2((q.conciliacao || {}).tabela || 0) },
         { Indicador: '(–) Cortesias', Valor: a2((q.conciliacao || {}).cortesias || 0) },
         { Indicador: '(–) Descontos no fechamento', Valor: a2((q.conciliacao || {}).descontos || 0) },
@@ -1000,12 +1000,30 @@ const rotas = {
         'Desconto': a2(g.desconto || 0),
         'Recebido': a2(g.recebido ?? g.venda),
         'Custo das peças': a2(g.custo), 'Fatia do lucro': a2(g.lucro_fornecedor),
-        'Repasse': a2(g.comissao),
-        'Repasse dividindo o desconto': a2(g.comissao_ajustada ?? g.comissao),
-        'Diferença': a2(g.dif_desconto || 0),
+        'Repasse das vendas': a2(g.repasse_vendas ?? g.comissao),
+        'Cortesias (custo)': a2(g.cortesia_repasse || 0),
+        'Trocas (±)': a2(g.trocas_saldo || 0),
+        'Repasse final': a2(g.comissao_ajustada ?? g.comissao),
         'Sobra p/ a loja': a2(g.loja_real ?? g.parte_loja),
         'Pendente': a2(g.pendente)
-      })), [30, 8, 15, 12, 13, 15, 15, 14, 26, 12, 15, 14]);
+      })), [30, 8, 15, 12, 13, 15, 15, 18, 16, 12, 15, 15, 14]);
+    }
+    // v3.42.0 — cortesia de consignado (repasse do custo) e trocas com consignado
+    if (s.cortesias_consig !== false && (r.cortesias_consig || []).length) {
+      add('Cortesias de consignado', r.cortesias_consig.map(x => ({
+        'Venda': x.venda_id, 'Data': x.data, 'Hora': x.hora, 'Fornecedor': x.fornecedor,
+        'Produto': x.produto, 'Peças': x.qtd, 'Para quem': x.beneficiario,
+        'Autorizado por': x.autorizado_por, 'Custo = repasse': a2(x.repasse)
+      })), [8, 11, 7, 24, 30, 8, 22, 20, 15]);
+    }
+    if (s.consignado !== false && (r.consig_trocas || []).length) {
+      add('Consignado nas trocas', r.consig_trocas.map(m => ({
+        'Data': String(m.data || '').slice(0, 10), 'Hora': String(m.data || '').slice(11, 16),
+        'Movimento': m.tipo === 'saiu' ? 'Saiu na troca (soma)' : 'Voltou na troca (abate)',
+        'Fornecedor': m.fornecedor, 'Produto': m.produto, 'Qtd': m.qtd,
+        'Vendida em': m.venda_origem_em || '', 'Custo': a2(m.custo),
+        'Repasse': a2(m.tipo === 'saiu' ? m.repasse : -m.repasse)
+      })), [11, 7, 24, 24, 30, 6, 16, 12, 12]);
     }
     if (s.cortesias !== false && r.cortesias.length) {
       add('Cortesias', r.cortesias.map(x => ({
@@ -1129,7 +1147,7 @@ const rotas = {
     if (!fornecedor_id) return { ok: false, erro: 'Fornecedor não informado.' };
 
     const _dataBrLocal = s => s ? String(s).slice(0,10).split('-').reverse().join('/') : '—';
-    let whereFiltro, arParams, periodoLabel;
+    let whereFiltro, arParams, periodoLabel, janelaTrocas = null;
 
     if (modo === 'venda') {
       const ids = Array.isArray(venda_ids) && venda_ids.length
@@ -1152,6 +1170,7 @@ const rotas = {
       const deM = `${ano}-${mm}-01 00:00`; const ateM = `${ano}-${mm}-${ultimoDia} 23:59:59`;   // v3.37.0 — inclui o último minuto
       whereFiltro = 'AND v.criado_em BETWEEN ? AND ?';
       arParams = [fornecedor_id, deM, ateM];
+      janelaTrocas = [deM, ateM];
       const nomesMes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                         'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
       periodoLabel = `${nomesMes[Number(mes)-1]} de ${ano}`;
@@ -1168,6 +1187,7 @@ const rotas = {
       const ateNorm = _limpa(ate) + ':59';
       whereFiltro = 'AND v.criado_em BETWEEN ? AND ?';
       arParams = [fornecedor_id, deNorm, ateNorm];
+      janelaTrocas = [deNorm, ateNorm];
       periodoLabel = null; // gerarHtmlReciboConsignado usa de/ate diretamente
     }
 
@@ -1177,6 +1197,8 @@ const rotas = {
              cg.pct_fornecedor, cg.valor_fornecedor, cg.valor_loja, cg.status,
              v.id venda_id, v.criado_em venda_data,
              v.subtotal venda_subtotal, v.total venda_total,
+             (SELECT COALESCE(SUM(vp.cortesia_valor),0) FROM venda_pagamentos vp
+               WHERE vp.venda_id = v.id AND vp.forma = 'cortesia') venda_cortesia,
              f.nome fornecedor, f.id fornecedor_id
       FROM consignacoes cg
       JOIN vendas v    ON v.id   = cg.venda_id
@@ -1192,7 +1214,16 @@ const rotas = {
       ORDER BY v.criado_em, pr.nome, va.cor, va.tamanho
     `).all(...arParams);
 
-    if (!itens.length) return { ok: false, erro: 'Nenhum item de consignado encontrado para este fornecedor no período informado.' };
+    // Peças consignadas que entraram ou voltaram em TROCAS no período (v3.42.0).
+    // Só por período (evento/mês): por venda avulsa não há troca a somar.
+    const trocasForn = janelaTrocas
+      ? relatorios.consigTrocas(db, { inicio: janelaTrocas[0], fim: janelaTrocas[1], fornecedor_id: Number(fornecedor_id) })
+      : [];
+    if (!itens.length && !trocasForn.length) return { ok: false, erro: 'Nenhum item de consignado encontrado para este fornecedor no período informado.' };
+    if (!itens.length) {
+      const fn = db.prepare('SELECT nome FROM fornecedores WHERE id=?').get(Number(fornecedor_id));
+      itens._fornecedor = fn ? fn.nome : '—';
+    }
 
     const cfg = config.obter(db).config || {};
     try {
@@ -1202,7 +1233,7 @@ const rotas = {
       cfg._logoUri = `data:image/jpeg;base64,${btoa(bin)}`;
     } catch { cfg._logoUri = ''; }
 
-    const html = gerarHtmlReciboConsignado(itens, cfg, { de, ate, label: periodoLabel, modo: modo || 'evento' });
+    const html = gerarHtmlReciboConsignado(itens, cfg, { de, ate, label: periodoLabel, modo: modo || 'evento', trocas: trocasForn });
     return await _gerarPdfBase64(html);
   },
 
@@ -2085,7 +2116,7 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
   const emitido = `${_p2(now.getDate())}/${_p2(now.getMonth()+1)}/${now.getFullYear()} ${_p2(now.getHours())}:${_p2(now.getMinutes())}`;
   const nomeLoja = cfg.nome_loja || 'Boutique do Salgueiro';
   const logoUri  = cfg._logoUri  || '';   // injetado pela rota via leitura de arquivo
-  const fornecedor = itens[0]?.fornecedor || '—';
+  const fornecedor = itens[0]?.fornecedor || itens._fornecedor || (periodo.trocas || [])[0]?.fornecedor || '—';
   const deBr  = dataBr(String(periodo.de  || '').slice(0,10));
   const ateBr = dataBr(String(periodo.ate || '').slice(0,10));
   const periodoTexto = periodo.label ||
@@ -2105,7 +2136,9 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
   for (const cg of itens) {
     const cor = (cg.cor && cg.cor !== 'Única') ? cg.cor : null;
     const tam = (cg.tamanho && cg.tamanho !== 'U') ? cg.tamanho : null;
-    const chave = [cg.produto, cor, tam].filter(Boolean).join(' · ');
+    // Cortesia de consignado (v3.42.0): linha própria, repasse = custo.
+    const _cort = (Number(cg.venda_cortesia) || 0) > 0;
+    const chave = [cg.produto, cor, tam].filter(Boolean).join(' · ') + (_cort ? ' ·cortesia' : '');
 
     // ESPELHA O RELATÓRIO (core/relatorios.js, v3.25.30): SEM reaplicar o fator
     // do desconto — o valor_venda gravado JÁ é o valor PAGO (líquido de todo
@@ -2116,12 +2149,12 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
     //   • Desconto   = tabela − recebido
     //   • Repasse    = valor_fornecedor gravado (já calculado certo na venda)
     const _custo  = arred(cg.valor_custo  || 0);
-    const _tabela = arred((Number(cg.qtd) || 0) * (Number(cg.preco_venda) || 0));
+    const _tabela = _cort ? arred(cg.valor_venda || 0) : arred((Number(cg.qtd) || 0) * (Number(cg.preco_venda) || 0));
     const _receb  = arred(cg.valor_venda || 0);
     const _desc   = arred(_tabela - _receb);
     const _repasse = arred(cg.valor_fornecedor || 0);
 
-    const g = map.get(chave) || { produto: cg.produto, cor, tam, qtd: 0,
+    const g = map.get(chave) || { produto: cg.produto, cor, tam, qtd: 0, cortesia: _cort,
       venda: 0, recebido: 0, desconto: 0, custo: 0, comissao: 0, pcts: new Set(), pendente: 0 };
     g.qtd      += Number(cg.qtd) || 0;
     g.venda     = arred(g.venda    + _tabela);
@@ -2142,15 +2175,31 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
   const totDesconto = grupos.reduce((s,g) => arred(s + g.desconto), 0);
   const totCusto  = grupos.reduce((s,g) => arred(s + g.custo), 0);
   const totComissao = grupos.reduce((s,g) => arred(s + g.comissao), 0);
-  const totPendente = grupos.reduce((s,g) => arred(s + g.pendente), 0);
+  // Trocas do período (v3.42.0): saiu soma, voltou abate.
+  const trocas = periodo.trocas || [];
+  const trocasMais  = trocas.filter(m => m.tipo === 'saiu').reduce((s,m) => arred(s + m.repasse), 0);
+  const trocasMenos = trocas.filter(m => m.tipo === 'voltou').reduce((s,m) => arred(s + m.repasse), 0);
+  const totCortesia = grupos.filter(g => g.cortesia).reduce((s,g) => arred(s + g.comissao), 0);
+  const totPendente = arred(grupos.reduce((s,g) => arred(s + g.pendente), 0) + trocasMais - trocasMenos);
+  const totRepassar = arred(totComissao + trocasMais - trocasMenos);
   // Sobra da loja = recebido − repasse (mesmo critério do relatório: loja_real).
   const totLoja   = arred(totRecebido - totComissao);
-  const totLucroForn = arred(totComissao - totCusto);
+  const custoCortesia = grupos.filter(g => g.cortesia).reduce((s,g) => arred(s + g.custo), 0);
+  const totLucroForn = arred((totComissao - totCortesia) - (totCusto - custoCortesia));
 
   const linhasItens = grupos.map(g => {
     const pctLabel = g.pcts.size === 1 ? `${[...g.pcts][0]}%` : 'variado';
     const descricao = [g.produto, g.cor, g.tam].filter(Boolean).join(' · ');
-    const lucroG = arred(g.comissao - g.custo);
+    const lucroG = g.cortesia ? 0 : arred(g.comissao - g.custo);
+    if (g.cortesia) return `<tr>
+      <td>${esc2(descricao)} <i style="color:#8B2635">— cortesia (brinde): repasse do custo</i></td>
+      <td class="num">${g.qtd}</td>
+      <td class="num">—</td><td class="num">cortesia</td>
+      <td class="num">${moeda(g.recebido)}</td>
+      <td class="num">${moeda(g.custo)}</td>
+      <td class="num">—</td><td class="num">—</td>
+      <td class="num"><b>${moeda(g.comissao)}</b></td>
+    </tr>`;
     return `<tr>
       <td>${esc2(descricao)}</td>
       <td class="num">${g.qtd}</td>
@@ -2255,6 +2304,23 @@ tbody td.num{text-align:right}
   </tbody>
 </table>
 
+${trocas.length ? `<h2>Trocas com peças deste fornecedor</h2>
+<table>
+  <thead><tr><th>Data</th><th>Movimento</th><th>Produto</th><th class="num">Qtd</th><th class="num">Custo</th><th class="num">Repasse</th></tr></thead>
+  <tbody>
+    ${trocas.map(m => `<tr>
+      <td>${esc2(dataBr(m.data))} ${esc2(String(m.data || '').slice(11,16))}</td>
+      <td>${m.tipo === 'saiu' ? 'Saiu na troca (soma)' : `Voltou na troca (abate)${m.venda_origem_em ? ` — vendida em ${esc2(dataBr(m.venda_origem_em))}` : ''}`}</td>
+      <td>${esc2(m.produto)}</td>
+      <td class="num">${m.qtd}</td>
+      <td class="num">${moeda(m.custo)}</td>
+      <td class="num"><b>${m.tipo === 'saiu' ? '' : '−'}${moeda(m.repasse)}</b></td>
+    </tr>`).join('')}
+    <tr class="tr-total"><td colspan="5"><b>Saldo das trocas</b></td>
+      <td class="num"><b>${trocasMais - trocasMenos < 0 ? '−' : ''}${moeda(Math.abs(trocasMais - trocasMenos))}</b></td></tr>
+  </tbody>
+</table>` : ''}
+
 <h2>Resumo financeiro</h2>
 <div class="res">
   <div>
@@ -2266,7 +2332,9 @@ tbody td.num{text-align:right}
   </div>
   <div>
     <div class="res-linha"><span>Fatia do lucro (fornecedor)</span><b>${moeda(totLucroForn)}</b></div>
-    <div class="res-linha dest"><span>TOTAL A REPASSAR</span><b>${moeda(totComissao)}</b></div>
+    ${totCortesia > 0.005 ? `<div class="res-linha"><span>Cortesias (só o custo)</span><b>${moeda(totCortesia)}</b></div>` : ''}
+    ${trocas.length ? `<div class="res-linha"><span>Saldo das trocas</span><b>${trocasMais - trocasMenos < 0 ? '−' : ''}${moeda(Math.abs(trocasMais - trocasMenos))}</b></div>` : ''}
+    <div class="res-linha dest"><span>TOTAL A REPASSAR</span><b>${moeda(totRepassar)}</b></div>
     <div class="res-linha suave"><span>Sobra para a loja</span><b>${moeda(totLoja)}</b></div>
   </div>
 </div>
@@ -3231,6 +3299,20 @@ async function _iniciar() {
       if (r && r.changes) console.log(`[migração] ${r.changes} troca(s) antigas marcadas como tipo_venda='troca'`);
     }
   } catch (e) { console.error('[migração] tipo_venda troca:', e.message); }
+
+  // Migração v3.42.0: CORTESIA DE CONSIGNADO repassa só o CUSTO ao fornecedor.
+  // Até a 3.41.x a peça consignada dada como cortesia gerava repasse cheio
+  // (custo + fatia de um lucro que não existiu). Conserta os repasses AINDA
+  // PENDENTES; os já acertados (pagos) ficam como foram. Mesma conta de
+  // pdv.registrarVenda: fração da cortesia sobre a base da venda.
+  try {
+    const migrKey = 'migr_cortesia_consig_custo_v3420';
+    if (!db.prepare("SELECT valor FROM config WHERE chave=?").get(migrKey)) {
+      const n = consignacao.corrigirCortesiasPendentes(db);
+      db.prepare('INSERT INTO config (chave, valor) VALUES (?,?)').run(migrKey, '1');
+      if (n) console.log(`[migração] ${n} repasse(s) de cortesia de consignado passaram a ser só o custo`);
+    }
+  } catch (e) { console.error('[migração] cortesia consignado:', e.message); }
 
   // Migration v2.0.48: recalcular valor_devolvido em devoluções de vendas com desconto geral.
   // O bug pré-v2.0.48 usava o total bruto do item (sem proporcionar desconto_geral da venda).

@@ -233,14 +233,19 @@ propósito: cortesia sem responsável vira buraco no estoque.
 - A venda entra com **valor zero** — não conta como faturamento e não mexe no caixa
 - A **peça sai do estoque normalmente**, como em qualquer venda
 - **Não há taxa de maquininha**, porque nada foi cobrado
-- Se a peça for **consignada**, a comissão do fornecedor é gerada do mesmo jeito —
-  a peça é dele e ele precisa receber. Nesse caso a cortesia sai do seu bolso.
+- Se a peça for **consignada**, o fornecedor recebe **só o custo da peça** — não há
+  fatia de lucro, porque não houve venda. Esse custo sai do seu bolso (desde a 3.42.0).
 
 > Você pode dar cortesia só de uma parte da venda: coloque a Cortesia como uma das
 > formas de pagamento e o restante em dinheiro, cartão ou PIX.
 
-Todas as cortesias aparecem no **Relatório de Evento**, com o valor de tabela e
-**quanto custou de verdade para a loja** (pelo preço de custo).
+Todas as cortesias aparecem no **Relatório de Evento**. O cartão **Total em cortesias**
+e a linha do fechamento mostram **quanto custou de verdade para a loja** (pelo preço de
+custo), não o preço de venda. A cortesia nunca entra no faturamento bruto.
+
+As cortesias de peça consignada têm seção própria, **🎁 Cortesias de consignado**: a peça,
+o fornecedor, para quem foi, quem autorizou e o **custo, que é o valor a repassar**. Esse
+valor já entra na comissão do fornecedor e na prestação de contas dele.
 
 ### Consultar preço (F3)
 
@@ -898,6 +903,7 @@ relatório "por dia". Por isso aqui o período é por **data E hora**.
 | Formas de pagamento e taxas | Quanto entrou por forma e quanto a maquininha cobrou |
 | Comissão de consignados | Quanto pagar a cada fornecedor |
 | Cortesias (brindes) | O que foi dado, para quem, quem autorizou e o custo |
+| Cortesias de consignado | Peças de fornecedor dadas como brinde — o fornecedor recebe só o custo |
 | Descontos no fechamento | Todo desconto dado no total da venda, com a origem |
 | Por vendedor(a) / Por categoria | Quebras extras |
 
@@ -953,7 +959,7 @@ Dos R$ 8,00 de desconto, R$ 5,20 saíram do fornecedor e R$ 2,80 da loja — a m
 
 O relatório mostra, por fornecedor, o **valor de tabela**, o **desconto** e o **recebido**, para você conferir.
 
-> **A cortesia não entra nessa regra.** Quem dá o brinde é a loja, então o fornecedor recebe o acerto cheio.
+> **A cortesia não entra nessa regra.** Quem dá o brinde é a loja. Desde a 3.42.0 o fornecedor recebe **só o custo** da peça dada como cortesia — não há lucro a dividir. Os repasses de cortesia ainda não acertados foram recalculados na atualização.
 
 > **Vendas anteriores à versão 3.14.0** foram gravadas com a regra antiga, em que a loja absorvia o desconto sozinha. Elas ficam como estão — era o combinado na época — e o relatório avisa quando aparecem no período.
 
@@ -977,6 +983,27 @@ Fica com a loja (35% do lucro)      R$ 16,45
 Se fosse 65% do preço de venda, o repasse seria R$ 52,00 — e o fornecedor sairia no prejuízo, porque a peça custou R$ 33,00 e ele receberia só R$ 52,00 por algo que já era dele.
 
 Por isso o relatório mostra a conta aberta: **custo + fatia do lucro = repasse**. Um repasse de R$ 415,50 sobre R$ 510,00 vendidos não significa 81% de comissão — significa R$ 240,00 de custo devolvido mais R$ 175,50 de lucro dividido.
+
+#### Troca com peça consignada (3.42.0)
+
+Uma peça consignada vendida num evento já entra no repasse daquele evento. Se a cliente
+volta depois e **troca** essa peça, ela vai para a arara e pode ser vendida de novo — e o
+fornecedor receberia duas vezes pela mesma peça.
+
+Por isso, no relatório do dia da troca:
+
+| Movimento | O que acontece com o repasse do fornecedor |
+|---|---|
+| A peça consignada **voltou** na troca (vendida num dia anterior) | É **abatida** — o valor que já tinha sido repassado sai do repasse do dia |
+| A peça consignada **saiu** na troca | **Entra** no repasse, como numa venda |
+| A peça foi vendida e trocada **no mesmo evento** | Nada a abater: ela já saiu do repasse quando voltou |
+
+A tabela **Comissão de consignados** mostra a coluna **± Trocas** e, logo abaixo, a seção
+**🔁 Consignados nas trocas** com cada peça, a data em que tinha sido vendida e o valor.
+A **prestação de contas** do fornecedor (🖨️) também lista as trocas e o saldo delas.
+
+> O repasse do dia pode ficar **negativo** quando só houve troca: é o valor a descontar
+> na próxima prestação de contas daquele fornecedor.
 
 #### Quanto vendeu de peça sua e quanto de consignado
 
@@ -1743,6 +1770,9 @@ Use isso depois de atualizar, para saber o que apareceu de novo no sistema.
 | **A operadora mudou a taxa do cartão** | Configurações → PDV → **Taxas da maquininha**. Vale para os relatórios gerados dali em diante |
 | **Zerei uma taxa sem querer** | Deixe o campo em branco e salve: o sistema volta ao valor padrão. Ou use **Restaurar padrão** |
 | **O programa abre pequeno ou some na barra de tarefas** | Corrigido na 3.25.19. Ele volta a abrir sempre em tela cheia. Atualize o aplicativo |
+| **Total em cortesias mostrava o preço de venda** | Desde a 3.42.0 mostra o custo das peças — o que a cortesia custou de verdade |
+| **O fornecedor recebia pela cortesia como se fosse venda** | Desde a 3.42.0 a cortesia de consignado repassa só o custo. Veja a seção 🎁 Cortesias de consignado |
+| **Peça consignada trocada era repassada duas vezes** | Desde a 3.42.0 a peça que volta na troca é abatida no relatório do dia da troca. Veja 🔁 Consignados nas trocas |
 | **O recibo do consignado não batia com o relatório de comissão** | Corrigido na 3.25.20. Agora os dois mostram os mesmos valores — o repasse é calculado sobre o valor recebido |
 | **No estoque, digitei 20 e virou 120** | Corrigido na 3.25.20. Os campos de entrada, saída e ajuste não vêm mais com número pré-preenchido |
 | **O estoque abria vazio, tinha que buscar** | Desde a 3.25.21 a tela de Estoque já abre com todos os produtos em ordem alfabética. Os botões de Entrada, Saída e Ajustar aparecem em cada linha — só para o administrador |

@@ -467,6 +467,101 @@ const _ROTULO_FORMA = {
 // O período pode atravessar a meia-noite (ex.: sábado 20:00 → domingo 04:00).
 // p: { inicio:'YYYY-MM-DD HH:MM', fim:'YYYY-MM-DD HH:MM',
 //      pix_maquina:bool, taxas:{...}, loja_id:number }
+// ── CONSIGNADO NAS TROCAS (v3.42.0, pedido do cliente) ─────────────────────
+// "Produtos de trocas que envolvam devolução de consignados deverão abater das
+// vendas do dia do consignado. Pois no formato atual o mesmo produto será
+// repassado duas vezes para o fornecedor."
+//
+// Dois movimentos por troca, por fornecedor:
+//   SAIU   (+) peça consignada levada na troca. O repasse já é gravado desde a
+//              v3.37.0 (consignacao.registrarSaida), mas a venda de troca tem
+//              status 'troca' e nenhum relatório a lia — o fornecedor ficava
+//              sem receber por ela no acerto do dia.
+//   VOLTOU (−) peça consignada devolvida na troca, vendida ANTES do período.
+//              Aquele repasse já foi acertado no evento em que a peça foi
+//              vendida; sem abater aqui, o fornecedor recebe de novo quando a
+//              peça for revendida. Venda de origem DENTRO do período não abate:
+//              a devolução já tirou a peça do repasse pendente
+//              (consignacao.estornarDevolucao), abater de novo seria duas vezes.
+//              Troca rápida (sem venda de origem): o repasse é refeito pela
+//              regra de sempre — custo + % do (crédito − custo).
+// Não grava nada: é leitura. Quem usa: relatório de evento e recibo do fornecedor.
+function consigTrocas(db, p) {
+  p = p || {};
+  const inicio = p.inicio, fim = p.fim;
+  const lojaId = Number(p.loja_id) || 0;
+  const fornId = Number(p.fornecedor_id) || 0;
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const out = [];
+
+  const fLojaV = lojaId ? 'AND v.loja_id = ?' : '';
+  const fFornS = fornId ? 'AND cg.fornecedor_id = ?' : '';
+  const saiu = db.prepare(`
+    SELECT cg.venda_id, cg.qtd, cg.valor_venda, cg.valor_custo, cg.valor_fornecedor, cg.status,
+           cg.fornecedor_id, f.nome fornecedor, pr.nome produto, v.criado_em,
+           (SELECT d.id FROM devolucoes d WHERE d.troca_venda_id = v.id LIMIT 1) troca_id
+      FROM consignacoes cg
+      JOIN vendas v ON v.id = cg.venda_id
+      JOIN fornecedores f ON f.id = cg.fornecedor_id
+      JOIN produtos pr ON pr.id = cg.produto_id
+     WHERE v.status = 'troca' AND cg.status <> 'cancelado'
+       AND v.criado_em BETWEEN ? AND ? ${fLojaV} ${fFornS}
+     ORDER BY v.criado_em, cg.id
+  `).all(...[inicio, fim, ...(lojaId ? [lojaId] : []), ...(fornId ? [fornId] : [])]);
+  for (const x of saiu) {
+    out.push({ tipo: 'saiu', troca_id: x.troca_id, venda_id: x.venda_id, data: String(x.criado_em).slice(0, 16),
+      fornecedor_id: x.fornecedor_id, fornecedor: x.fornecedor, produto: x.produto, qtd: Number(x.qtd) || 0,
+      valor: r2(x.valor_venda), custo: r2(x.valor_custo), repasse: r2(x.valor_fornecedor),
+      pendente: x.status === 'pendente' });
+  }
+
+  const fLojaD = lojaId ? 'AND (SELECT loja_id FROM caixas cx WHERE cx.id = d.caixa_id) = ?' : '';
+  const voltou = db.prepare(`
+    SELECT d.id troca_id, d.venda_id, d.criado_em, di.variacao_id, di.qtd, di.total,
+           va.produto_id, pr.nome produto, COALESCE(pr.consignado,0) consignado,
+           pr.fornecedor_id, COALESCE(pr.pct_fornecedor,0) pct, COALESCE(pr.preco_custo,0) preco_custo,
+           vo.criado_em venda_origem_em
+      FROM devolucoes d
+      JOIN devolucao_itens di ON di.devolucao_id = d.id
+      JOIN variacoes va ON va.id = di.variacao_id
+      JOIN produtos pr ON pr.id = va.produto_id
+      LEFT JOIN vendas vo ON vo.id = d.venda_id
+     WHERE d.tipo = 'troca' AND d.criado_em BETWEEN ? AND ? ${fLojaD}
+     ORDER BY d.criado_em, di.id
+  `).all(...[inicio, fim, ...(lojaId ? [lojaId] : [])]);
+  const linhaOrigem = db.prepare(`
+    SELECT cg.qtd, cg.valor_venda, cg.valor_custo, cg.valor_fornecedor, cg.fornecedor_id, f.nome fornecedor
+      FROM consignacoes cg JOIN fornecedores f ON f.id = cg.fornecedor_id
+     WHERE cg.venda_id = ? AND cg.produto_id = ? AND cg.qtd > 0
+     ORDER BY cg.id LIMIT 1`);
+  const nomeForn = db.prepare('SELECT nome FROM fornecedores WHERE id=?');
+  for (const x of voltou) {
+    const qtd = Number(x.qtd) || 0;
+    if (qtd <= 0) continue;
+    let mov = null;
+    if (x.venda_id) {
+      if (!x.venda_origem_em || String(x.venda_origem_em) >= String(inicio)) continue; // já saiu do repasse
+      const o = linhaOrigem.get(x.venda_id, x.produto_id);
+      if (!o) continue;                       // não era consignada quando foi vendida
+      const f = qtd / (Number(o.qtd) || 1);
+      mov = { fornecedor_id: o.fornecedor_id, fornecedor: o.fornecedor,
+        valor: r2(o.valor_venda * f), custo: r2(o.valor_custo * f), repasse: r2(o.valor_fornecedor * f) };
+    } else {
+      if (!x.consignado || !x.fornecedor_id || !(x.pct > 0)) continue;
+      const custo = r2(x.preco_custo * qtd);
+      const valor = r2(x.total);
+      const fo = nomeForn.get(x.fornecedor_id);
+      mov = { fornecedor_id: x.fornecedor_id, fornecedor: fo ? fo.nome : '—',
+        valor, custo, repasse: r2(custo + (valor - custo) * x.pct / 100) };
+    }
+    if (fornId && mov.fornecedor_id !== fornId) continue;
+    out.push({ tipo: 'voltou', troca_id: x.troca_id, venda_id: x.venda_id || null,
+      venda_origem_em: x.venda_origem_em ? String(x.venda_origem_em).slice(0, 16) : null,
+      data: String(x.criado_em).slice(0, 16), produto: x.produto, qtd, pendente: true, ...mov });
+  }
+  return out;
+}
+
 function relatorioEvento(db, p) {
   p = p || {};
   const RX = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/;
@@ -527,7 +622,14 @@ function relatorioEvento(db, p) {
     SELECT cg.venda_id, cg.qtd, cg.valor_venda, cg.valor_custo, cg.pct_fornecedor,
            cg.valor_fornecedor, cg.valor_loja, cg.status,
            pr.preco_venda,
-           f.id fornecedor_id, f.nome fornecedor, pr.nome produto
+           f.id fornecedor_id, f.nome fornecedor, pr.nome produto,
+           v.criado_em venda_em,
+           (SELECT COALESCE(SUM(vp.cortesia_valor),0) FROM venda_pagamentos vp
+             WHERE vp.venda_id = v.id AND vp.forma = 'cortesia') cortesia_venda,
+           (SELECT GROUP_CONCAT(vp.beneficiario, ', ') FROM venda_pagamentos vp
+             WHERE vp.venda_id = v.id AND vp.forma = 'cortesia') beneficiario,
+           (SELECT GROUP_CONCAT(vp.autorizado_por, ', ') FROM venda_pagamentos vp
+             WHERE vp.venda_id = v.id AND vp.forma = 'cortesia') autorizado_por
     FROM consignacoes cg
     JOIN vendas v ON v.id = cg.venda_id
     JOIN fornecedores f ON f.id = cg.fornecedor_id
@@ -615,6 +717,12 @@ function relatorioEvento(db, p) {
 
   // Consignação
   const porFornecedor = new Map();
+  const cortesiasConsig = [];
+  const _novoForn = (id, nome) => ({ fornecedor_id: id, fornecedor: nome,
+    pecas: 0, venda: 0, custo: 0, comissao: 0, parte_loja: 0, pendente: 0,
+    desconto: 0, recebido: 0, comissao_ajustada: 0,
+    cortesia_pecas: 0, cortesia_custo: 0, cortesia_repasse: 0,
+    trocas_mais: 0, trocas_menos: 0 });
   for (const cg of consig) {
     const v = mapa.get(cg.venda_id);
     cg.valor_venda = arred(cg.valor_venda); cg.valor_fornecedor = arred(cg.valor_fornecedor);
@@ -648,10 +756,25 @@ function relatorioEvento(db, p) {
     cg.fornecedor_ajustado = arred(cg.valor_fornecedor);
     cg.dif_desconto = 0;
     if (v) { v.consignados.push(cg); v.comissao = arred(v.comissao + cg.valor_fornecedor); }
-    const g = porFornecedor.get(cg.fornecedor_id) ||
-      { fornecedor_id: cg.fornecedor_id, fornecedor: cg.fornecedor,
-        pecas: 0, venda: 0, custo: 0, comissao: 0, parte_loja: 0, pendente: 0,
-        desconto: 0, recebido: 0, comissao_ajustada: 0 };
+    const g = porFornecedor.get(cg.fornecedor_id) || _novoForn(cg.fornecedor_id, cg.fornecedor);
+    // CORTESIA DE CONSIGNADO (v3.42.0): fica fora das colunas de venda (não foi
+    // vendida — a loja deu) e entra no repasse pelo CUSTO, em coluna própria.
+    cg.cortesia = (Number(cg.cortesia_venda) || 0) > 0;
+    if (cg.cortesia) {
+      cortesiasConsig.push({ venda_id: cg.venda_id, data: String(cg.venda_em).slice(0, 10),
+        hora: String(cg.venda_em).slice(11, 16), fornecedor: cg.fornecedor, produto: cg.produto,
+        qtd: Number(cg.qtd) || 0, tabela: cg.tabela, custo: cg.valor_custo, repasse: cg.valor_fornecedor,
+        recebido: cg.recebido, beneficiario: cg.beneficiario || '', autorizado_por: cg.autorizado_por || '',
+        pendente: cg.status === 'pendente' });
+      g.cortesia_pecas += Number(cg.qtd) || 0;
+      g.cortesia_custo = arred(g.cortesia_custo + cg.valor_custo);
+      g.cortesia_repasse = arred(g.cortesia_repasse + cg.valor_fornecedor);
+      g.recebido = arred(g.recebido + cg.recebido);        // parte paga (cortesia parcial); 0 na cortesia inteira
+      g.comissao = arred(g.comissao + cg.valor_fornecedor);
+      if (cg.status === 'pendente') g.pendente = arred(g.pendente + cg.valor_fornecedor);
+      porFornecedor.set(cg.fornecedor_id, g);
+      continue;
+    }
     g.pecas += Number(cg.qtd) || 0;
     g.venda = arred(g.venda + cg.tabela);   // "Valor de tabela" = preço cheio do cadastro
     g.custo = arred(g.custo + cg.valor_custo);
@@ -667,16 +790,31 @@ function relatorioEvento(db, p) {
   // MAIS a fatia dele no lucro — nunca uma porcentagem do preço de venda.
   // Sem estes dois campos a tabela mostrava "vendido R$ 510 · comissão R$ 415,50"
   // e o leitor concluía, errado, que a comissão era de 81%.
+  // Trocas que mexem em peça consignada (v3.42.0) — ver consigTrocas().
+  const consigTrocasLista = consigTrocas(db, { inicio, fim, loja_id: lojaId });
+  for (const m of consigTrocasLista) {
+    const g = porFornecedor.get(m.fornecedor_id) || _novoForn(m.fornecedor_id, m.fornecedor);
+    if (m.tipo === 'saiu') g.trocas_mais = arred(g.trocas_mais + m.repasse);
+    else g.trocas_menos = arred(g.trocas_menos + m.repasse);
+    if (m.pendente) g.pendente = arred(g.pendente + (m.tipo === 'saiu' ? m.repasse : -m.repasse));
+    porFornecedor.set(m.fornecedor_id, g);
+  }
   for (const g of porFornecedor.values()) {
+    // Repasse das VENDAS (o que já existia) e o repasse FINAL, que soma a
+    // cortesia pelo custo e o saldo das trocas (v3.42.0).
+    g.repasse_vendas = arred(g.comissao_ajustada);
+    g.trocas_saldo = arred(g.trocas_mais - g.trocas_menos);
+    g.comissao_ajustada = arred(g.repasse_vendas + g.cortesia_repasse + g.trocas_saldo);
     // Fatia do lucro e repasse calculados sobre o RECEBIDO (v3.21.1).
     // Antes usava g.comissao (= valor_fornecedor gravado, base tabela em vendas
     // pré-v3.14.0). Agora usa comissao_ajustada = custo + pct%×(recebido-custo).
-    g.lucro_fornecedor = arred(g.comissao_ajustada - g.custo);  // fatia do lucro sobre recebido
+    g.lucro_fornecedor = arred(g.repasse_vendas - g.custo);     // fatia do lucro sobre recebido
     g.lucro_total = arred(g.venda - g.custo);                   // lucro gerado pela peça
     // Diferença informativa entre o repasse gravado e o calculado sobre recebido.
-    g.dif_desconto = arred(g.comissao - g.comissao_ajustada);
-    // O que sobra para a loja depois do repasse calculado sobre recebido.
-    g.loja_real = arred(g.recebido - g.comissao_ajustada);
+    g.dif_desconto = arred(g.comissao - g.repasse_vendas - g.cortesia_repasse);
+    // O que sobra para a loja: recebido − repasse das vendas − custo das cortesias
+    // (a cortesia é a loja quem dá). O saldo das trocas fica no bloco das trocas.
+    g.loja_real = arred(g.recebido - g.repasse_vendas - g.cortesia_repasse);
   }
 
   // Agregados auxiliares
@@ -1067,6 +1205,8 @@ function relatorioEvento(db, p) {
     mais_vendidos: maisVendidos,
     vendas, cortesias, descontos, vendas_custo: vendasCusto,
     trocas: trocasLista,
+    cortesias_consig: cortesiasConsig,
+    consig_trocas: consigTrocasLista,
     por_produto: prods,
     por_forma: [...porForma.values()],
     por_fornecedor: [...porFornecedor.values()],
@@ -1674,4 +1814,4 @@ function comprasAcompanhadas(db, p) {
 export {
   estoqueDetalhado, vendasPeriodo, curvaAbc, maisVendidos, pecasParadas, receitaPorLoja, consignadosMensal,
   relatorioEvento, ranking, rankingPeriodo, eventosVenda, comprasAcompanhadas,
-  TAXAS_PADRAO, taxasDaConfig };
+  TAXAS_PADRAO, taxasDaConfig, consigTrocas };

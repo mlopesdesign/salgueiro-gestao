@@ -53,7 +53,8 @@ e aperte **Enter**. Também funciona pelas setinhas ▲▼ ou bipando a peça de
 4. Confirme
 
 > A venda entra com **valor zero** (não conta como faturamento, não mexe no caixa),
-> mas a **peça sai do estoque** normalmente.
+> mas a **peça sai do estoque** normalmente. No relatório, a cortesia aparece pelo **custo**.
+> Peça **consignada** dada como cortesia: o fornecedor recebe **só o custo**.
 > Sem preencher os dois campos o sistema não deixa fechar a venda.
 
 ---
@@ -423,6 +424,12 @@ percentual combinado, embaixo do nome.
 > Se o card mostrar ⚠️, há produtos consignados sem fornecedor ou percentual
 > definido. O relatório lista quais são — corrija em Produtos → Editar.
 
+## Troca com peça consignada
+
+No relatório do dia da troca, a peça consignada que **voltou** (vendida num dia
+anterior) é **abatida** do repasse do fornecedor; a que **saiu** na troca **entra**.
+Veja a coluna **± Trocas** e a seção **🔁 Consignados nas trocas**.
+
 ## Gerar recibo de consignado
 
 Relatórios → 🎪 Evento → seção **Comissão de consignados** → clique **🖨️**
@@ -513,6 +520,8 @@ Crédito parcelado. Salve e gere o relatório de evento de novo.
 | Sumiu o botão de entrada no estoque | A partir da 3.8.0 é só do administrador. Entre com o login de administrador |
 | "Apenas o administrador pode fazer isto" | A ação altera o estoque ou mostra quem está conectado |
 | Preciso editar as peças de um fornecedor | Produtos → filtro **🤝 Somente consignados** |
+| Cortesia de consignado | O fornecedor recebe só o custo — seção 🎁 Cortesias de consignado |
+| Peça consignada trocada | Abatida no dia da troca — seção 🔁 Consignados nas trocas |
 | A comissão do consignado parece alta | Não é % do preço: é o custo da peça de volta **mais** a fatia do lucro |
 | Recibo "Este evento" mostrava vendas erradas | Corrigido na 3.24.0. Atualize o aplicativo |
 | Fatia do lucro do consignado com centavos a mais | Corrigido na 3.24.0. Atualize o aplicativo |
