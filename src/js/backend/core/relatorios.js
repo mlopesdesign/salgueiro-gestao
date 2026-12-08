@@ -518,15 +518,23 @@ const _ROTULO_FORMA = {
 //              Troca rápida (sem venda de origem): o repasse é refeito pela
 //              regra de sempre — custo + % do (crédito − custo).
 // Não grava nada: é leitura. Quem usa: relatório de evento e recibo do fornecedor.
+// v3.43.0: o relatório aceita VÁRIAS lojas (p.loja_ids) ou uma (p.loja_id);
+// lista vazia = todas. Os valores são somados.
+function _idsLojas(p) {
+  const bruto = Array.isArray(p.loja_ids) ? p.loja_ids : (p.loja_id ? [p.loja_id] : []);
+  return [...new Set(bruto.map(Number).filter(n => n > 0))];
+}
+const _marcas = (ids) => ids.map(() => '?').join(',');
+
 function consigTrocas(db, p) {
   p = p || {};
   const inicio = p.inicio, fim = p.fim;
-  const lojaId = Number(p.loja_id) || 0;
+  const lojaIds = _idsLojas(p);
   const fornId = Number(p.fornecedor_id) || 0;
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const out = [];
 
-  const fLojaV = lojaId ? 'AND v.loja_id = ?' : '';
+  const fLojaV = lojaIds.length ? `AND v.loja_id IN (${_marcas(lojaIds)})` : '';
   const fFornS = fornId ? 'AND cg.fornecedor_id = ?' : '';
   const saiu = db.prepare(`
     SELECT cg.venda_id, cg.qtd, cg.valor_venda, cg.valor_custo, cg.valor_fornecedor, cg.status,
@@ -539,7 +547,7 @@ function consigTrocas(db, p) {
      WHERE v.status = 'troca' AND cg.status <> 'cancelado'
        AND v.criado_em BETWEEN ? AND ? ${fLojaV} ${fFornS}
      ORDER BY v.criado_em, cg.id
-  `).all(...[inicio, fim, ...(lojaId ? [lojaId] : []), ...(fornId ? [fornId] : [])]);
+  `).all(...[inicio, fim, ...lojaIds, ...(fornId ? [fornId] : [])]);
   for (const x of saiu) {
     out.push({ tipo: 'saiu', troca_id: x.troca_id, venda_id: x.venda_id, data: String(x.criado_em).slice(0, 16),
       fornecedor_id: x.fornecedor_id, fornecedor: x.fornecedor, produto: x.produto, qtd: Number(x.qtd) || 0,
@@ -547,7 +555,7 @@ function consigTrocas(db, p) {
       pendente: x.status === 'pendente' });
   }
 
-  const fLojaD = lojaId ? 'AND (SELECT loja_id FROM caixas cx WHERE cx.id = d.caixa_id) = ?' : '';
+  const fLojaD = lojaIds.length ? `AND (SELECT loja_id FROM caixas cx WHERE cx.id = d.caixa_id) IN (${_marcas(lojaIds)})` : '';
   const voltou = db.prepare(`
     SELECT d.id troca_id, d.venda_id, d.criado_em, di.variacao_id, di.qtd, di.total,
            va.produto_id, pr.nome produto, COALESCE(pr.consignado,0) consignado,
@@ -560,7 +568,7 @@ function consigTrocas(db, p) {
       LEFT JOIN vendas vo ON vo.id = d.venda_id
      WHERE d.tipo = 'troca' AND d.criado_em BETWEEN ? AND ? ${fLojaD}
      ORDER BY d.criado_em, di.id
-  `).all(...[inicio, fim, ...(lojaId ? [lojaId] : [])]);
+  `).all(...[inicio, fim, ...lojaIds]);
   const linhaOrigem = db.prepare(`
     SELECT cg.qtd, cg.valor_venda, cg.valor_custo, cg.valor_fornecedor, cg.fornecedor_id, f.nome fornecedor
       FROM consignacoes cg JOIN fornecedores f ON f.id = cg.fornecedor_id
@@ -615,9 +623,9 @@ function relatorioEvento(db, p) {
   for (const l of (_cfgTaxas || [])) _cfg[l.chave] = l.valor;
   const taxas = Object.assign({}, taxasDaConfig(_cfg), p.taxas || {});
   const pixMaq = !!p.pix_maquina;
-  const lojaId = Number(p.loja_id) || 0;
-  const fLoja = lojaId ? 'AND v.loja_id = ?' : '';
-  const ar = lojaId ? [inicio, fim, lojaId] : [inicio, fim];
+  const lojaIds = _idsLojas(p);
+  const fLoja = lojaIds.length ? `AND v.loja_id IN (${_marcas(lojaIds)})` : '';
+  const ar = [inicio, fim, ...lojaIds];
 
   const vendas = db.prepare(`
     SELECT v.id, v.criado_em, v.subtotal, v.desconto, v.total, COALESCE(v.frete,0) frete, v.frete_tipo,
@@ -823,7 +831,7 @@ function relatorioEvento(db, p) {
   // Sem estes dois campos a tabela mostrava "vendido R$ 510 · comissão R$ 415,50"
   // e o leitor concluía, errado, que a comissão era de 81%.
   // Trocas que mexem em peça consignada (v3.42.0) — ver consigTrocas().
-  const consigTrocasLista = consigTrocas(db, { inicio, fim, loja_id: lojaId });
+  const consigTrocasLista = consigTrocas(db, { inicio, fim, loja_ids: lojaIds });
   for (const m of consigTrocasLista) {
     const g = porFornecedor.get(m.fornecedor_id) || _novoForn(m.fornecedor_id, m.fornecedor);
     if (m.tipo === 'saiu') g.trocas_mais = arred(g.trocas_mais + m.repasse);
@@ -1154,7 +1162,7 @@ function relatorioEvento(db, p) {
   // que é — troca — em bloco próprio, e só o SALDO entra no líquido a receber:
   // o que a cliente pagou a mais, menos o troco que a loja devolveu em
   // dinheiro/estorno. Uma linha por troca, com o que voltou e o que saiu.
-  const _fLojaD = lojaId ? 'AND (SELECT loja_id FROM caixas cx WHERE cx.id = d.caixa_id) = ?' : '';
+  const _fLojaD = lojaIds.length ? `AND (SELECT loja_id FROM caixas cx WHERE cx.id = d.caixa_id) IN (${_marcas(lojaIds)})` : '';
   const trocasLista = db.prepare(`
     SELECT d.id, d.criado_em, d.valor_devolvido credito, d.excedente, d.forma_reembolso,
            d.troca_venda_id, COALESCE(c.nome,'') cliente, COALESCE(u.nome,'') vendedor
@@ -1219,26 +1227,45 @@ function relatorioEvento(db, p) {
 
   // Relatório POR LOJA (v3.33.0): os caixas daquela loja que estiveram abertos
   // no período, com hora de abertura e de fechamento e quem fez cada uma.
-  let caixasLoja = [], nomeLoja = '';
-  if (lojaId) {
-    nomeLoja = (db.prepare('SELECT nome FROM lojas WHERE id=?').get(lojaId) || {}).nome || '';
+  let caixasLoja = [], nomeLoja = '', porLojaTot = [];
+  if (lojaIds.length) {
+    const lojasSel = db.prepare(`SELECT id, nome FROM lojas WHERE id IN (${_marcas(lojaIds)})`).all(...lojaIds);
+    const ordem = new Map(lojaIds.map((id, k) => [id, k]));
+    lojasSel.sort((a, b) => ordem.get(a.id) - ordem.get(b.id));
+    nomeLoja = lojasSel.map(l => l.nome).join(' + ');
     caixasLoja = db.prepare(`
-      SELECT cx.id, cx.aberto_em, cx.fechado_em,
+      SELECT cx.id, cx.aberto_em, cx.fechado_em, lj.nome loja,
              COALESCE(cx.valor_abertura,0) valor_abertura,
              cx.valor_fechamento_informado, cx.valor_fechamento_calculado,
              COALESCE(ua.nome,'') aberto_por, COALESCE(uf.nome,'') fechado_por,
              COALESCE(cx.terminal_desc,'') terminal
         FROM caixas cx
+        LEFT JOIN lojas lj ON lj.id = cx.loja_id
         LEFT JOIN usuarios ua ON ua.id = cx.usuario_abertura
         LEFT JOIN usuarios uf ON uf.id = cx.usuario_fechamento
-       WHERE cx.loja_id = ? AND cx.aberto_em <= ? AND (cx.fechado_em IS NULL OR cx.fechado_em >= ?)
+       WHERE cx.loja_id IN (${_marcas(lojaIds)}) AND cx.aberto_em <= ? AND (cx.fechado_em IS NULL OR cx.fechado_em >= ?)
        ORDER BY cx.aberto_em, cx.id
-    `).all(lojaId, fim, inicio);
+    `).all(...lojaIds, fim, inicio);
+    // Várias lojas somadas: quanto cada uma contribuiu para o total.
+    if (lojasSel.length > 1) {
+      const linhas = db.prepare(`
+        SELECT v.loja_id, COUNT(*) vendas, COALESCE(SUM(v.total),0) bruto,
+               COALESCE(SUM((SELECT SUM(vi.qtd) FROM venda_itens vi WHERE vi.venda_id = v.id)),0) pecas
+          FROM vendas v
+         WHERE v.status='concluida' AND v.criado_em BETWEEN ? AND ? AND v.loja_id IN (${_marcas(lojaIds)})
+         GROUP BY v.loja_id`).all(inicio, fim, ...lojaIds);
+      const m = new Map(linhas.map(x => [x.loja_id, x]));
+      porLojaTot = lojasSel.map(l => {
+        const x = m.get(l.id) || {};
+        return { loja_id: l.id, loja: l.nome, vendas: Number(x.vendas) || 0,
+                 pecas: Number(x.pecas) || 0, bruto: arred(Number(x.bruto) || 0) };
+      });
+    }
   }
 
   return {
     ok: true, inicio, fim, pix_maquina: pixMaq, taxas,
-    loja_id: lojaId, loja: nomeLoja, caixas: caixasLoja,
+    loja_id: lojaIds[0] || 0, loja_ids: lojaIds, loja: nomeLoja, caixas: caixasLoja, por_loja: porLojaTot,
     mais_vendidos: maisVendidos,
     vendas, cortesias, descontos, vendas_custo: vendasCusto,
     trocas: trocasLista,

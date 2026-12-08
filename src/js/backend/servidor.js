@@ -978,10 +978,17 @@ const rotas = {
         'Peças': x.qtd, 'Recebido': a2(x.recebido)
       })), [9, 34, 14, 22, 40, 8, 13]);
     }
+    if ((r.por_loja || []).length > 1) {
+      // Várias lojas somadas (v3.43.0): quanto cada loja contribuiu
+      add('Total por loja', r.por_loja.map(x => ({
+        'Loja': x.loja, 'Vendas': x.vendas, 'Peças': x.pecas, 'Faturamento bruto': a2(x.bruto)
+      })), [26, 10, 10, 20]);
+    }
     if (r.loja_id) {
       // Por loja (v3.33.0): abertura e fechamento de cada caixa no período
       add('Abertura e fechamento', (r.caixas || []).map(c => ({
-        'Caixa': c.id, 'Abertura': c.aberto_em, 'Abriu': c.aberto_por || '',
+        'Caixa': c.id, ...((r.loja_ids || []).length > 1 ? { 'Loja': c.loja || '' } : {}),
+        'Abertura': c.aberto_em, 'Abriu': c.aberto_por || '',
         'Fechamento': c.fechado_em || 'ainda aberto', 'Fechou': c.fechado_por || '',
         'Computador': c.terminal || '', 'Troco inicial': a2(c.valor_abertura)
       })), [8, 20, 18, 20, 18, 26, 13]);

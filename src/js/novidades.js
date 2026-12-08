@@ -3,6 +3,13 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.0',
+    data: '2026-12-07',
+    itens: [
+      '🏬 RELATÓRIO POR LOJA COM MAIS DE UMA LOJA. Em Relatórios → Por loja, agora dá para marcar uma ou mais lojas, e o relatório mostra a SOMA delas (faturamento, devoluções, pagamentos, consignados, cortesias, produtos). Com duas ou mais lojas aparece o quadro "Soma das lojas selecionadas", com vendas, peças e faturamento de cada loja e o total. A tabela de abertura e fechamento dos caixas ganha a coluna Loja, e o Excel ganha a aba "Total por loja". Marcando só uma loja, o relatório sai igual ao de antes. A opção "Comparativo entre lojas" continua, como visão à parte.',
+    ],
+  },
+  {
     versao: '3.42.1',
     data: '2026-11-30',
     itens: [

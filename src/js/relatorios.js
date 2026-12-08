@@ -276,10 +276,13 @@ async function abaEvento(corpo, opcoes) {
       <div class="painel" style="margin-bottom:14px">
         <div class="barra"><b>${porLoja ? '🏬 Loja e período' : '🎪 Período do evento'}</b>
           <span class="ev-dica">${porLoja
-            ? 'Escolha a loja e o período: data e hora de <b>abertura</b> até data e hora de <b>fechamento</b>.'
+            ? 'Escolha a(s) loja(s) e o período: data e hora de <b>abertura</b> até data e hora de <b>fechamento</b>.'
             : 'A loja abre num dia e fecha no outro — informe data <b>e</b> hora.'}</span></div>
         <div class="ev-grid">
-          ${porLoja ? '<label>Loja<select id="ev-loja"><option value="">Carregando…</option></select></label>' : ''}
+          ${porLoja ? `<div id="ev-lojas-box" style="grid-column:1/-1">
+            <b style="font-size:13px">Lojas <span class="ev-dica">marque uma ou mais — com mais de uma, o relatório mostra a soma</span></b>
+            <div id="ev-lojas" class="ev-secoes" style="margin-top:6px"><span class="ev-dica">Carregando…</span></div>
+          </div>` : ''}
           <label>${porLoja ? 'Abertura (data e hora)' : 'Início'}<input id="ev-ini" type="datetime-local" value="${_dtLocal(ini)}"></label>
           <label>${porLoja ? 'Fechamento (data e hora)' : 'Fim'}<input id="ev-fim" type="datetime-local" value="${_dtLocal(fim)}"></label>
           <label>Pix recebido<select id="ev-pix">
@@ -311,11 +314,15 @@ async function abaEvento(corpo, opcoes) {
   const params = () => ({
     inicio: q('#ev-ini').value, fim: q('#ev-fim').value,
     pix_maquina: q('#ev-pix').value === '1',
-    ...(porLoja ? { loja_id: Number(q('#ev-loja').value) || 0 } : {})
+    ...(porLoja ? { loja_ids: lojasMarcadas().filter(v => v !== 'comp').map(Number) } : {})
   });
   // Loja escolhida — no modo Por loja; 'comp' = comparativo entre as lojas.
-  const lojaSel = () => porLoja ? q('#ev-loja').value : '';
-  const nomeLojaSel = () => porLoja ? ((q('#ev-loja').selectedOptions[0] || {}).textContent || '') : '';
+  const lojasMarcadas = () => porLoja
+    ? [...bloco.querySelectorAll('#ev-lojas input:checked')].map(c => c.value) : [];
+  const lojaSel = () => (porLoja && lojasMarcadas().includes('comp')) ? 'comp' : '';
+  const nomeLojaSel = () => porLoja
+    ? [...bloco.querySelectorAll('#ev-lojas input:checked')].filter(c => c.value !== 'comp')
+        .map(c => c.dataset.nome).join(' + ') : '';
   let dados = null;
 
   const tabela = (titulo, cabs, linhas, extra, cls, id) => linhas
@@ -371,22 +378,38 @@ async function abaEvento(corpo, opcoes) {
       </div>`;
       // Por loja (v3.33.0): hora de abertura e de fechamento de cada caixa da
       // loja que esteve aberto no período, e quem abriu/fechou.
+      const _multi = (r.por_loja || []).length > 1;
+      if (_multi) {
+        _addNav('ev-s-porloja', '🏬 Total por loja');
+        const _pl = r.por_loja;
+        const _som = (k) => _pl.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+        topH += `<div class="painel" id="ev-s-porloja" style="margin-bottom:14px">
+          <div class="barra"><b>🏬 Soma das lojas selecionadas</b>
+            <span class="ev-dica">todos os números abaixo já são a soma de ${_pl.length} lojas</span></div>
+          <table><thead><tr><th>Loja</th><th class="num">Vendas</th><th class="num">Peças</th>
+            <th class="num">Faturamento bruto</th></tr></thead><tbody>${
+          _pl.map(x => `<tr><td>${esc(x.loja)}</td><td class="num">${x.vendas}</td>
+            <td class="num">${x.pecas}</td><td class="num">${moeda(x.bruto)}</td></tr>`).join('')
+          }<tr><td><b>Total</b></td><td class="num"><b>${_som('vendas')}</b></td>
+            <td class="num"><b>${_som('pecas')}</b></td><td class="num"><b>${moeda(_som('bruto'))}</b></td></tr>
+          </tbody></table></div>`;
+      }
       if (r.loja_id) {
         _addNav('ev-s-caixas', '🕐 Abertura e fechamento');
         const cxs = r.caixas || [];
         topH += `<div class="painel" id="ev-s-caixas" style="margin-bottom:14px">
           <div class="barra"><b>🕐 Abertura e fechamento — ${esc(r.loja)}</b>
             <span class="ev-dica">período pedido: ${_dtBr(r.inicio)} até ${_dtBr(r.fim)}</span></div>
-          <table><thead><tr><th>Caixa</th><th>Abertura</th><th>Abriu</th><th>Fechamento</th><th>Fechou</th>
+          <table><thead><tr><th>Caixa</th>${_multi ? '<th>Loja</th>' : ''}<th>Abertura</th><th>Abriu</th><th>Fechamento</th><th>Fechou</th>
             <th>Computador</th><th class="num">Troco inicial</th></tr></thead><tbody>${
           cxs.length ? cxs.map(c => `<tr>
-            <td>#${c.id}</td>
+            <td>#${c.id}</td>${_multi ? `<td>${esc(c.loja || '—')}</td>` : ''}
             <td><b>${_dtBr(c.aberto_em)}</b></td><td>${esc(c.aberto_por || '—')}</td>
             <td>${c.fechado_em ? `<b>${_dtBr(c.fechado_em)}</b>` : '<span style="color:var(--verde);font-weight:600">ainda aberto</span>'}</td>
             <td>${esc(c.fechado_por || '—')}</td>
             <td>${esc(c.terminal || '—')}</td>
             <td class="num">${moeda(c.valor_abertura || 0)}</td></tr>`).join('')
-          : '<tr><td colspan="7" class="vazio">Nenhum caixa desta loja esteve aberto neste período.</td></tr>'
+          : '<tr><td colspan="8" class="vazio">Nenhum caixa ${_multi ? 'das lojas' : 'desta loja'} esteve aberto neste período.</td></tr>'
           }</tbody></table></div>`;
       }
       _addNav('ev-s-fechamento', '📋 Fechamento');
@@ -1033,7 +1056,7 @@ async function abaEvento(corpo, opcoes) {
       return;
     }
     const p = params();
-    if (porLoja && !p.loja_id) { toast('Escolha a loja.', true); return; }
+    if (porLoja && !p.loja_ids.length) { toast('Marque pelo menos uma loja.', true); return; }
     if (!p.inicio || !p.fim) { toast('Informe início e fim do evento.', true); return; }
     if (p.fim <= p.inicio) { toast('O fim precisa ser depois do início.', true); return; }
     res.innerHTML = '<div class="painel"><div class="vazio">Carregando…</div></div>';
@@ -1098,11 +1121,20 @@ async function abaEvento(corpo, opcoes) {
     // Lojas ativas + o comparativo antigo entre lojas, como última opção.
     let lista = [];
     try { const rl = await api('lojas:listar'); if (rl && rl.ok) lista = (rl.lojas || []).filter(l => l.ativo !== 0); } catch { /* */ }
-    const sel = q('#ev-loja');
-    sel.innerHTML = lista.map(l => `<option value="${l.id}">${esc(l.nome)}</option>`).join('')
-      + '<option value="comp">📊 Todas — comparativo entre lojas</option>';
-    sel.onchange = gerar;
-    if (!lista.length) sel.value = 'comp';
+    const caixa = q('#ev-lojas');
+    caixa.innerHTML = lista.map((l, k) =>
+        `<label class="ev-chk"><input type="checkbox" value="${l.id}" data-nome="${esc(l.nome)}"${k === 0 ? ' checked' : ''}> ${esc(l.nome)}</label>`).join('')
+      + '<label class="ev-chk"><input type="checkbox" value="comp"' + (lista.length ? '' : ' checked') + '> 📊 Comparativo entre lojas (lado a lado)</label>';
+    // O comparativo é uma visão à parte: marcar ele desmarca as lojas e vice-versa.
+    caixa.querySelectorAll('input').forEach(c => {
+      c.onchange = () => {
+        if (c.checked) caixa.querySelectorAll('input').forEach(o => {
+          if (o !== c && ((c.value === 'comp') !== (o.value === 'comp') || false)) o.checked = false;
+        });
+        if (!caixa.querySelector('input:checked')) c.checked = true;
+        gerar();
+      };
+    });
   }
   gerar();
 }

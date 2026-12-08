@@ -225,6 +225,14 @@ o saldo, imprime o balanço.
 
 ---
 
+## Relatório de uma ou várias lojas (soma)
+
+1. Menu **📈 Relatórios** → aba **🏬 Por loja**
+2. Marque as lojas que quer ver (uma ou mais)
+3. Informe abertura e fechamento (data e hora) → **Gerar relatório**
+
+Com mais de uma loja marcada, tudo é a **soma** delas, e o quadro **Soma das lojas selecionadas** mostra quanto cada uma vendeu.
+
 ## Gerar o catálogo da loja em PDF
 
 1. Menu **📔 Catálogo**

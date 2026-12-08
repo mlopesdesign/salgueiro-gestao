@@ -855,7 +855,17 @@ Escolha o período. Traz o total vendido, número de vendas, ticket médio, e as
 
 ### Por loja
 
-Comparativo de faturamento entre lojas, quando há mais de uma cadastrada.
+O mesmo relatório completo do Evento, mas por loja: você escolhe **uma ou mais lojas** e o período (data e hora de abertura até data e hora de fechamento).
+
+1. Em **Lojas**, marque as lojas que quer ver. Pode marcar quantas quiser.
+2. Informe a abertura e o fechamento e toque em **Gerar relatório**.
+3. Com **uma** loja, o relatório é só dela. Com **duas ou mais**, todos os números são a **soma** das lojas marcadas, e aparece o quadro **Soma das lojas selecionadas** com vendas, peças e faturamento de cada uma e o total.
+
+A tabela de abertura e fechamento dos caixas mostra de qual loja é cada caixa. O **Excel** traz a aba *Total por loja* quando há mais de uma loja.
+
+A opção **📊 Comparativo entre lojas** mostra as lojas lado a lado, sem somar. Ela é uma visão à parte: marcar o comparativo desmarca as lojas, e marcar uma loja desmarca o comparativo.
+
+> Desde a 3.43.0. Antes só dava para escolher uma loja por vez.
 
 ### Mais vendidos
 

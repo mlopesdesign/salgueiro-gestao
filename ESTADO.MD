@@ -6,6 +6,12 @@
 ---
 
 
+## Sessão 07/12/2026
+
+- v3.43.0: Relatório por loja com soma de várias lojas (pedido do cliente Thiago). Gerada da `main`, sem Loja Virtual. Publicação pelo vigia.
+- Pendente: mesclar a `main` na branch `loja-virtual` e voltar a pasta para ela; modo servidor do PDV real segue ligado (aguardando OK do Marcio para desligar).
+- Testes `teste-consignado-rel` e `teste-origem-vendas` já falhavam na 3.42.1 (pré-existente).
+
 ## Sessão 30/11/2026
 
 - v3.42.1: Mais vendidos com cor e tamanho (pedido do cliente). Publicada.
@@ -40,7 +46,7 @@
 
 | Item | Valor |
 |---|---|
-| **Versão atual** | 3.42.1 — Mais vendidos com cor e tamanho (30/11/2026) · publicada |
+| **Versão atual** | 3.43.0 — Relatório por loja com soma de várias lojas (07/12/2026) · em publicação |
 | **Data do último build** | 2026-11-09 |
 | **Máquina de trabalho** | Desktop — `E:\Projetos\LOJA FISICA SALGUEIRO V2` |
 | **session-lock** | gravado em 2026-08-04 pelo desktop (D:) — pode estar desatualizado |

@@ -1,3 +1,7 @@
+## v3.43.0 — Relatório por loja com soma de várias lojas
+
+Em Relatórios → Por loja dá para marcar mais de uma loja e ver a soma delas, com quadro por loja, coluna Loja nos caixas e aba Total por loja no Excel.
+
 ## v3.35.2 — Código de barras sem repetição e porta da rede que não fica presa
 
 ### 🏷️ O que estava errado nos códigos
