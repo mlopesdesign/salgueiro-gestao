@@ -8,6 +8,8 @@
 
 ## Sessão 07/12/2026
 
+- v3.43.1: conciliação do relatório passa a abater frete e taxa de venda a custo (aviso "Sobraram -R$ 1.514,00"). Publicação pelo vigia.
+
 - v3.43.0: Relatório por loja com soma de várias lojas (pedido do cliente Thiago). Gerada da `main`, sem Loja Virtual. Publicação pelo vigia.
 - Pendente: mesclar a `main` na branch `loja-virtual` e voltar a pasta para ela; modo servidor do PDV real segue ligado (aguardando OK do Marcio para desligar).
 - Testes `teste-consignado-rel` e `teste-origem-vendas` já falhavam na 3.42.1 (pré-existente).
@@ -46,7 +48,7 @@
 
 | Item | Valor |
 |---|---|
-| **Versão atual** | 3.43.0 — Relatório por loja com soma de várias lojas (07/12/2026) · em publicação |
+| **Versão atual** | 3.43.1 — conciliação com frete e taxa (07/12/2026) · em publicação |
 | **Data do último build** | 2026-11-09 |
 | **Máquina de trabalho** | Desktop — `E:\Projetos\LOJA FISICA SALGUEIRO V2` |
 | **session-lock** | gravado em 2026-08-04 pelo desktop (D:) — pode estar desatualizado |

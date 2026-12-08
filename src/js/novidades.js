@@ -3,6 +3,13 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.1',
+    data: '2026-12-07',
+    itens: [
+      '🧮 CONTA DO RELATÓRIO FECHANDO COM FRETE E TAXA. No fim da lista de produtos do relatório, a conta "valor de tabela → faturamento bruto" mostrava um aviso vermelho de valor sem explicação quando havia venda com frete ou venda a preço de custo com taxa da maquininha. Agora essas duas parcelas aparecem na conta ("(+) Frete cobrado" e "(+) Taxa da maquininha em vendas a preço de custo") e o total fecha. Também entram na aba Resumo do Excel.',
+    ],
+  },
+  {
     versao: '3.43.0',
     data: '2026-12-07',
     itens: [

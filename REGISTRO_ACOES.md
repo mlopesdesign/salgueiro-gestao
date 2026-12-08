@@ -66,3 +66,11 @@
 - ATENÇÃO: `teste-consignado-rel` e `teste-origem-vendas` mostram 4 falhas (sobra real da loja; desconto rateado 150→135 e 50→45) — já falhavam na 3.42.1 antes desta mudança; não tocadas.
 - CERTO: publicado a partir da `main` (sem código da Loja Virtual). Backups em `backups/pre-multiloja-2026-12-07/`.
 - LEMBRETE: a `main` 3.43.0 precisa ser mesclada na branch `loja-virtual` depois.
+
+## 2026-12-07 — ORDEM DO MARCIO: NÃO DESLIGAR NADA
+- NÃO desligar modo servidor, tarefa SalgueiroVigiaServidor, SalgueiroServidorInstalar, vigia-servidor.vbs nem config de energia. A reclamação foi sobre o PDV de teste dele; nada é para ser desligado.
+
+## 2026-12-07 — v3.43.1 conciliação com frete/acréscimo
+- CERTO: print mostrou "Sobraram -R$ 1.514,00"; código: total da venda inclui frete e acréscimo, conciliação não. Corrigido em core/relatorios.js, tela e Excel; teste novo 6/6; conciliação 26/26; multi-loja 20/20.
+- NÃO CONFIRMADO: que os 1.514 sejam frete/acréscimo (cópia do banco real foi negada; não repetir sem ordem do Marcio).
+- Build: /tmp encheu na 1ª tentativa (copiei recursos/ inutilmente) — copiar só src e neutralino.config.json.

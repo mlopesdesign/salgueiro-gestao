@@ -1,3 +1,7 @@
+## v3.43.1 — Conciliação do relatório com frete e taxa
+
+A conta valor de tabela → faturamento bruto passa a abater frete e taxa da maquininha das vendas a preço de custo.
+
 ## v3.43.0 — Relatório por loja com soma de várias lojas
 
 Em Relatórios → Por loja dá para marcar mais de uma loja e ver a soma delas, com quadro por loja, coluna Loja nos caixas e aba Total por loja no Excel.

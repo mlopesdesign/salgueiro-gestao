@@ -923,6 +923,8 @@ const rotas = {
         { Indicador: 'Valor de tabela das peças', Valor: a2((q.conciliacao || {}).tabela || 0) },
         { Indicador: '(–) Cortesias', Valor: a2((q.conciliacao || {}).cortesias || 0) },
         { Indicador: '(–) Descontos no fechamento', Valor: a2((q.conciliacao || {}).descontos || 0) },
+        { Indicador: '(+) Frete cobrado', Valor: a2((q.conciliacao || {}).frete || 0) },
+        { Indicador: '(+) Taxa em vendas a preço de custo', Valor: a2((q.conciliacao || {}).acrescimos || 0) },
         { Indicador: '= Faturamento bruto', Valor: a2(q.bruto) }
       ], [30, 26]);
     }

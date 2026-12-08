@@ -836,6 +836,14 @@ async function abaEvento(corpo, opcoes) {
               h += linha('(–) Descontos no fechamento', moeda(c.descontos),
                 `${d.qtd} venda(s)${detalhe ? ' — ' + detalhe : ''} · discriminadas na seção 🏷️ Descontos`);
             }
+            if ((c.frete || 0) > 0.005) {
+              h += linha('(+) Frete cobrado', moeda(c.frete),
+                'entra no total da venda, mas não é peça');
+            }
+            if ((c.acrescimos || 0) > 0.005) {
+              h += linha('(+) Taxa da maquininha em vendas a preço de custo', moeda(c.acrescimos),
+                'somada ao custo para a loja não ficar no prejuízo');
+            }
             h += `<tr class="ev-final ev-conc-fim"><td colspan="7"><b>= Faturamento bruto</b>
                     <small style="display:block;color:var(--texto-suave);font-size:11px;margin-top:1px">
                       o mesmo valor do cartão no topo deste relatório</small></td>

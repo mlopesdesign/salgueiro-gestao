@@ -628,7 +628,7 @@ function relatorioEvento(db, p) {
   const ar = [inicio, fim, ...lojaIds];
 
   const vendas = db.prepare(`
-    SELECT v.id, v.criado_em, v.subtotal, v.desconto, v.total, COALESCE(v.frete,0) frete, v.frete_tipo,
+    SELECT v.id, v.criado_em, v.subtotal, v.desconto, v.total, COALESCE(v.frete,0) frete, v.frete_tipo, COALESCE(v.acrescimo,0) acrescimo,
            COALESCE(c.nome,'') cliente, COALESCE(u.nome,'') vendedor,
            ${_devSub} devolvido
     FROM vendas v
@@ -1071,15 +1071,21 @@ function relatorioEvento(db, p) {
   const descItens = arred(prods.reduce((s, x) => s + (Number(x.desc_item) || 0), 0));
   const cortesiaTabela = arred(cortesiaResumo.valor);
   const descontoFechamento = arred(descontoResumo.valor);
+  // v3.43.1 — frete e taxa da venda a custo entram no total da venda (pdv.js) mas
+  // não são peça: sem estas duas parcelas a conta sobrava com valor negativo.
+  const freteTotal = soma(v => v.frete);
+  const acrescimoTotal = soma(v => v.acrescimo);
   const conciliacao = {
     tabela: tabelaTotal,
+    frete: freteTotal,
+    acrescimos: acrescimoTotal,
     desc_itens: descItens,
     cortesias: cortesiaTabela,
     descontos: descontoFechamento,
     bruto,
     // sobra: o que a conta não explicou. Tem de ser zero — se não for, há um
     // caminho novo mexendo em vendas.total que o relatório ainda não conhece.
-    sobra: arred(tabelaTotal - descItens - cortesiaTabela - descontoFechamento - bruto)
+    sobra: arred(tabelaTotal - descItens - cortesiaTabela - descontoFechamento + freteTotal + acrescimoTotal - bruto)
   };
   conciliacao.confere = Math.abs(conciliacao.sobra) < 0.005;
 

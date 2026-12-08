@@ -867,6 +867,8 @@ A opção **📊 Comparativo entre lojas** mostra as lojas lado a lado, sem soma
 
 > Desde a 3.43.0. Antes só dava para escolher uma loja por vez.
 
+> **Conta no fim da lista de produtos (desde a 3.43.1):** valor de tabela, menos cortesias e descontos, mais frete e mais a taxa da maquininha das vendas a preço de custo, dá o faturamento bruto do topo. Se aparecer um aviso vermelho com valor que sobrou, avise o suporte.
+
 ### Mais vendidos
 
 Os produtos em ordem de peças vendidas no período (líquido de devoluções; troca não conta), com a receita e a coluna de cada loja.
