@@ -74,3 +74,7 @@
 - CERTO: print mostrou "Sobraram -R$ 1.514,00"; código: total da venda inclui frete e acréscimo, conciliação não. Corrigido em core/relatorios.js, tela e Excel; teste novo 6/6; conciliação 26/26; multi-loja 20/20.
 - NÃO CONFIRMADO: que os 1.514 sejam frete/acréscimo (cópia do banco real foi negada; não repetir sem ordem do Marcio).
 - Build: /tmp encheu na 1ª tentativa (copiei recursos/ inutilmente) — copiar só src e neutralino.config.json.
+
+## 2026-12-08 — v3.43.2 correção urgente
+- ERRADO: entreguei 3.43.0/3.43.1 com aspas simples envolvendo `${...}` em relatorios.js; `node --check .js` não pegou (trata como CommonJS). Cliente viu tela vermelha.
+- CERTO: corrigido para template literal; criado `testes/teste-sintaxe-modulos.mjs` (53 arquivos OK; reproduz o erro no arquivo antigo). Rodar antes de todo build.

@@ -3,6 +3,13 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.2',
+    data: '2026-12-08',
+    itens: [
+      '🛠️ CORREÇÃO URGENTE: as versões 3.43.0 e 3.43.1 podiam abrir com uma tela vermelha de erro ao iniciar o sistema. Esta versão corrige. Se aparecer a tela vermelha, atualize para a 3.43.2 (instale o Setup por cima, os dados são mantidos).',
+    ],
+  },
+  {
     versao: '3.43.1',
     data: '2026-12-07',
     itens: [

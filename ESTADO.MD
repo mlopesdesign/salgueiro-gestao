@@ -6,6 +6,10 @@
 ---
 
 
+## Sessão 08/12/2026
+
+- v3.43.2: correção urgente da tela vermelha (SyntaxError em relatorios.js) das 3.43.0/3.43.1. Rodar `teste-sintaxe-modulos.mjs` antes de todo build.
+
 ## Sessão 07/12/2026
 
 - v3.43.1: conciliação do relatório passa a abater frete e taxa de venda a custo (aviso "Sobraram -R$ 1.514,00"). Publicação pelo vigia.

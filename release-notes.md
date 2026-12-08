@@ -1,3 +1,7 @@
+## v3.43.2 — Correção urgente da tela vermelha ao abrir
+
+Corrige SyntaxError em relatorios.js que impedia o sistema de abrir nas 3.43.0 e 3.43.1.
+
 ## v3.43.1 — Conciliação do relatório com frete e taxa
 
 A conta valor de tabela → faturamento bruto passa a abater frete e taxa da maquininha das vendas a preço de custo.

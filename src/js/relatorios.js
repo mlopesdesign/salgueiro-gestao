@@ -409,7 +409,7 @@ async function abaEvento(corpo, opcoes) {
             <td>${esc(c.fechado_por || '—')}</td>
             <td>${esc(c.terminal || '—')}</td>
             <td class="num">${moeda(c.valor_abertura || 0)}</td></tr>`).join('')
-          : '<tr><td colspan="8" class="vazio">Nenhum caixa ${_multi ? 'das lojas' : 'desta loja'} esteve aberto neste período.</td></tr>'
+          : `<tr><td colspan="8" class="vazio">Nenhum caixa ${_multi ? 'das lojas' : 'desta loja'} esteve aberto neste período.</td></tr>`
           }</tbody></table></div>`;
       }
       _addNav('ev-s-fechamento', '📋 Fechamento');
