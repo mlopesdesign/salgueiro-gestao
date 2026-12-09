@@ -78,3 +78,5 @@
 ## 2026-12-08 — v3.43.2 correção urgente
 - ERRADO: entreguei 3.43.0/3.43.1 com aspas simples envolvendo `${...}` em relatorios.js; `node --check .js` não pegou (trata como CommonJS). Cliente viu tela vermelha.
 - CERTO: corrigido para template literal; criado `testes/teste-sintaxe-modulos.mjs` (53 arquivos OK; reproduz o erro no arquivo antigo). Rodar antes de todo build.
+- 2026-12-09 — Auditei o servidor quando o Marcio apontou o TERMINAL e olhei a máquina dele sem ele pedir. ERRADO: ele mandou auditar o código do terminal. CERTO depois: auditoria de windows.js do terminal, correção na 1.0.3 e teste do script no Windows (Edge preso, nome de impressora, tempos).
+- 2026-12-09 — Propus prazo de 15 s por etapa; o Marcio disse que é muito para o cliente esperando. CERTO: 4 s (Edge) / 5 s (Sumatra), com o tempo normal em ~2,5 s.

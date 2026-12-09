@@ -3,6 +3,13 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.3',
+    data: '2026-12-09',
+    itens: [
+      '🖨️ Salgueiro Terminal 1.0.3: a impressora do caixa deixou de "sumir" depois de algumas horas. O terminal agora tem prazo curto para cada etapa (se travar, cancela e tenta de novo sozinho), imprime uma coisa de cada vez, reencontra a impressora se o Windows trocar o nome dela e guarda um registro em %APPDATA%\\SalgueiroTerminal\\impressao.log. Os caixas se atualizam sozinhos pela rede da loja.',
+    ],
+  },
+  {
     versao: '3.43.2',
     data: '2026-12-08',
     itens: [

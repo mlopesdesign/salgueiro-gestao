@@ -8,6 +8,7 @@
 
 ## Sessão 08/12/2026
 
+- v3.43.3: Salgueiro Terminal 1.0.3 (impressão blindada: perfil Edge próprio, prazos com kill, fila, log, nome de impressora renomeada). Pacote novo em src/terminal/.
 - v3.43.2: correção urgente da tela vermelha (SyntaxError em relatorios.js) das 3.43.0/3.43.1. Rodar `teste-sintaxe-modulos.mjs` antes de todo build.
 
 ## Sessão 07/12/2026
