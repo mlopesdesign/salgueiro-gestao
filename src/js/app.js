@@ -213,7 +213,7 @@ function _avisoCaixaAberto(caixa) {
 const $app = document.getElementById('app');
 let usuario = null;
 let categoriasCache = [];
-let APP_VERSION = '3.43.3'; // fallback; valor real vem de NL_APPVERSION via api('app:versao')
+let APP_VERSION = '3.43.4'; // fallback; valor real vem de NL_APPVERSION via api('app:versao')
 
 // API dupla: no aplicativo usa IPC (preload); num terminal em rede (navegador),
 // conversa com o servidor do computador principal via HTTP com token de sessão.
@@ -726,7 +726,9 @@ const PERM_TELA = {
   vales: 'vales.ver',
   catalogo: 'produtos.ver',
   mensagens: 'mensagens.usar',
-  config: 'config.gerenciar'
+  config: 'config.gerenciar',
+  backup: 'config.gerenciar',
+  atualizacao: 'config.gerenciar'
 };
 
 function podeVerTela(id) {
@@ -813,7 +815,9 @@ const MENU = [
   { id: 'vales', rotulo: '🎫 Vales-Troca' },
   { id: 'catalogo', rotulo: '📔 Catálogo' },
   { id: 'mensagens', rotulo: '💬 Mensagens' },
-  { id: 'config', rotulo: '⚙️ Configurações' }
+  { id: 'config', rotulo: '⚙️ Configurações' },
+  { id: 'backup', rotulo: '💾 Backup' },
+  { id: 'atualizacao', rotulo: '🔄 Atualização' }
 ];
 
 function telaPrincipal() {
@@ -840,6 +844,7 @@ function telaPrincipal() {
     if (!podeVerTela(item.id)) continue;
     if (!moduloLiberado(item.id)) continue; // bloco fora do plano contratado
     if (!setorTelaAtivo(item.id)) continue; // setor desligado pelo Dev
+    if (item.id === 'atualizacao' && (EM_REDE || SATELITE)) continue; // terminal não atualiza o servidor
     const a = el(`<a data-id="${item.id}">${item.rotulo}</a>`);
     a.onclick = () => navegar(item.id);
     nav.appendChild(a);
@@ -936,7 +941,7 @@ function telaPrincipal() {
         if (av) {
           av.textContent = `🔄 v${upd.versaoNova} disponível`;
           av.style.display = '';
-          av.onclick = () => navegar('config');
+          av.onclick = () => navegar('atualizacao');
         }
         toast(`🔄 Nova versão v${upd.versaoNova} disponível — veja em Configurações.`);
       }
@@ -1145,7 +1150,9 @@ function navegar(id) {
      financeiro: viewFinanceiro, compras: viewCompras, relatorios: viewRelatorios,
      ranking: viewRanking, estoques: viewEstoques,
      vales: viewValesTroca, catalogo: (a) => viewCatalogo(a, api),
-     mensagens: viewMensagens, config: viewConfiguracoes }[id])(alvo);
+     mensagens: viewMensagens, config: viewConfiguracoes,
+     backup: (a) => viewConfiguracoes(a, 'backup'),
+     atualizacao: (a) => viewConfiguracoes(a, 'atualizacao') }[id])(alvo);
 }
 
 // ---------- Painel ----------

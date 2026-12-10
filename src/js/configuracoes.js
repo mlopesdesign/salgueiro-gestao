@@ -13,7 +13,7 @@ const PRESETS = [
   { nome: 'Preto Elegante', primaria: '#2B2B2B', escura: '#111111', destaque: '#C9A24B' }
 ];
 
-export async function viewConfiguracoes(alvo) {
+export async function viewConfiguracoes(alvo, abaInicial) {
   const tela = el(`
     <div>
       <div class="pagina-topo"><h1>Configurações</h1></div>
@@ -46,7 +46,8 @@ export async function viewConfiguracoes(alvo) {
     };
   });
   alvo.appendChild(tela);
-  abaAparencia(corpo);
+  const _bIni = abaInicial && tela.querySelector(`.abas button[data-aba="${abaInicial}"]`);
+  if (_bIni) _bIni.click(); else abaAparencia(corpo);
 }
 
 // ---------- Aparência ----------

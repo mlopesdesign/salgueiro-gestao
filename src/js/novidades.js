@@ -3,6 +3,14 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.4',
+    data: '2026-12-10',
+    itens: [
+      '🔄 Novos botões no menu lateral, logo abaixo de Configurações: 💾 Backup e 🔄 Atualização. Agora dá para atualizar o sistema e fazer backup direto, sem procurar nas abas.',
+      '📐 As abas de Configurações agora quebram em mais de uma linha quando a tela é pequena. Nenhuma aba fica escondida fora da tela.',
+    ],
+  },
+  {
     versao: '3.43.3',
     data: '2026-12-09',
     itens: [
