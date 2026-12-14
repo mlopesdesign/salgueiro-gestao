@@ -1,3 +1,5 @@
+> **TRAVAS DO MARCIO:** valem neste projeto. Estão no topo de `E:\Projetos\CLAUDE\PADRAO-MARCIO-CLAUDE.md` (seção TRAVAS DO MARCIO). Não copiar aqui.
+
 # Padrão ML Lopes Design — aplicativos desktop
 
 > Instrução que o agente lê antes de escrever qualquer linha. O Codex procura
@@ -368,3 +370,10 @@ Configure um remote. Repositório só local não é backup.
 - v1.0.0 (aaaa-mm-dd): release inicial
 
 ## Imported Claude Cowork project instructions
+
+# AGENTS.md — TIME-SOFTWARE
+Antes de qualquer tarefa, leia E:\Projetos\CLAUDE\PADRAO-MARCIO-CLAUDE.md e TIME-SOFTWARE.md (raiz).
+Stack fixa: Neutralino.js 6.3.0, JavaScript ESM, HTML e CSS puros, sql.js, NSIS. Sem TypeScript, React, Electron ou outro banco.
+Nada de placeholder, tela fictícia, prompt() ou alert().
+Nenhum nome de rota, tabela ou coluna escrito de memória: copiar do código.
+Não renomear arquivos, pastas, rotas ou banco existentes. Arquivos em UTF-8.

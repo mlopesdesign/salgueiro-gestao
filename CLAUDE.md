@@ -1,3 +1,9 @@
+> **TRAVAS DO MARCIO:** valem neste projeto. Estão no topo de `E:\Projetos\CLAUDE\PADRAO-MARCIO-CLAUDE.md` (seção TRAVAS DO MARCIO). Não copiar aqui.
+
+@E:/Projetos/CLAUDE/PADRAO-MARCIO-CLAUDE.md
+@TIME-SOFTWARE.md
+@AGENTS.md
+
 # Salgueiro Gestão V2 — Contexto do Projeto
 
 ## 0. REGRA ZERO — ler o ESTADO.MD antes de qualquer coisa
