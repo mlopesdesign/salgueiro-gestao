@@ -435,7 +435,7 @@ export async function dialogoSalvar(titulo, nomePadrao) {
 
 export async function dialogoAbrir(titulo) {
   const r = await Neutralino.os.showOpenDialog(titulo, {
-    filters: [{ name: 'Banco de dados', extensions: ['db'] }]
+    filters: [{ name: 'Backup do sistema (*.db)', extensions: ['db'] }, { name: 'Todos os arquivos', extensions: ['*'] }]
   });
   return (r && r.length) ? r[0] : null;
 }
@@ -529,7 +529,7 @@ export async function lerLogs(dia) {
 
 // ── App ──────────────────────────────────────────────────────────────────────
 export function versaoApp() {
-  try { return NL_APPVERSION; } catch { return '3.43.5'; }
+  try { return NL_APPVERSION; } catch { return '3.43.6'; }
 }
 
 // v3.34.2 — o reinício TEM de encerrar este processo. Na loja (27/10) a

@@ -3,6 +3,13 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.6',
+    data: '2026-12-15',
+    itens: [
+      '📂 Restaurar backup: a janela de escolher o arquivo agora tem a opção "Todos os arquivos". Antes só aparecia arquivo terminado em .db e o backup sumia se tivesse outro final.',
+    ],
+  },
+  {
     versao: '3.43.5',
     data: '2026-12-15',
     itens: [
