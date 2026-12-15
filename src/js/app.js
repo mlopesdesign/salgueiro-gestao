@@ -2364,6 +2364,7 @@ function iniciarLightbox() {
   iniciarLightbox();
   if (NO_APP) {
     api('app:garantirExtensao').catch(() => {});
+    import('./backend/mcp-app.js').then(m=>m.iniciar()).catch(()=>{});
     // Abertura maximizada garantida por "maximized":true no neutralino.config.json.
     // Foco no startup via AppActivate no PS1 da extensão (~2s após iniciar).
   }

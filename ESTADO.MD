@@ -6,6 +6,17 @@
 ---
 
 
+## Sessão 15/12/2026 (noite) — v3.43.7 publicada
+- **v3.43.7 (18:27):** Estoque › **Histórico de movimentação** (antes "Kardex"): lista INTEGRAL, sem limite de linhas, com data/hora, produto, cor/tamanho, tipo, local, quantidade, motivo e usuário; filtros por período, tipo e local + busca. Pedido do cliente; serve também para achar erro de estoque. Só `core/estoque.js::kardex` e `src/js/estoque.js::abaKardex` (servidor.js intocado). Commit `206f47c`, SHA do `resources.neu`: `075b7f90e33c16bbbf8894dfe5fb7cfb94834521b761a0df5511ca0d5cd574c1`. Instalador em `instalador\Salgueiro Gestao Setup v3.43.7.exe`.
+- **Pendente do Marcio:** testar a aba em Estoque › Histórico de movimentação com o banco real. O código MCP continua não commitado.
+
+## Sessão 15/12/2026 — v3.43.5 e v3.43.6 publicadas
+- **v3.43.5 (17:04):** PDV — a busca de produtos mostra o saldo do estoque DA LOJA do caixa (antes mostrava o total de todas as lojas; o caixa da Boutique Móvel via peças que só existiam em outras lojas). Causa achada em `core/estoque.js::buscarVariacoes`. A venda sempre foi recusada sem saldo local; o defeito era só a lista. Peças sem saldo aqui ficam esmaecidas com "sem estoque aqui · N em outros estoques". Auditoria feita no cliente PDV SERVIDOR via ML CONNECT, só leitura.
+- **v3.43.6 (17:27):** Restaurar backup — a janela de escolher arquivo só mostrava `.db`; agora tem "Todos os arquivos" (`ambiente.js::dialogoAbrir`). Commit `cffa0b8`, SHA do `resources.neu`: `5b8ec7a26ae8c460e11b22a706f6cf4db83f0cbb933df5d5ed4d7a68d23d7711`. Instalador em `instalador\Salgueiro Gestao Setup v3.43.6.exe`.
+- **Pendente do Marcio:** testar a v3.43.5 com backup real (PDV da Boutique Móvel, busca "MADR") e autorizar a atualização no cliente. Cópia do banco do cliente em `PROVAS\auditoria-movel-20261215\` (ignorada pelo git) — aguardando ele dizer quando apagar.
+- **ARMADILHA:** o vigia (`auto-commit.ps1`) exige a tag LOCAL antes de enviar; sem `git tag -a vX.Y.Z` o envio da tag falha ("src refspec does not match") e o pedido vai para `falhou/`. Criar a tag antes de gravar `pedido.json`.
+- O código MCP segue não commitado (fora de ambas as versões).
+
 ## MCP — controle pelo Claude (10/12/2026, sem subir versão)
 - Slug `ml-salgueiro-gestao`, prefixo `mlsg`, caixa em `%USERPROFILE%\.ml-salgueiro-gestao\mcp`. Código do app: `src/js/backend/ponte-mcp.js` (base), `src/js/backend/mcp-app.js` (ações), `servidor.js` (`apiMcp`, `mcpConsultar`, `mcpLigado`, `mcpCopiaAgora`), boot em `app.js` (1 linha em `if (NO_APP)`), aba "🤖 Claude (MCP)" em `configuracoes.js` (só admin fora da rede; grava `mcp_ligado` por `config:salvar`). Servidor MCP em `mcp/` (`app.config.json`, `server/acoes-app.js`, `test/`, `ml-salgueiro-gestao-1.0.0.mcpb`). 140 ferramentas (132 específicas + comuns + app_abrir).
 - Passa pelo MESMO `processar()` da tela, como administrador real do banco sem senha, auditado "(Claude/MCP)". Caixa de PDV por terminal: `_terminal = localStorage.salg_terminal_id`.

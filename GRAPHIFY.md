@@ -3,7 +3,7 @@
 > Mapa técnico gerado automaticamente por `tools/graphify.js`.
 > **Não edite à mão.** Regere com `node tools/graphify.js` a cada alteração estrutural.
 
-**Versão:** 3.43.5 · **Gerado em:** 2026-12-15
+**Versão:** 3.43.7 · **Gerado em:** 2026-12-15
 **Aplicação:** `br.com.mllopes.salgueirogestao` (Neutralino 6 + WebView2)
 **Cliente:** Boutique do Salgueiro · **Autor:** ML Lopes Design
 
@@ -82,7 +82,7 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `crediario.js` | 109 | 5 | aniversariantes, excluirCliente, obterCliente, parcelasAbertas, receberParcela |
 | `dashboard.js` | 275 | 2 | resumo |
 | `devolucoes.js` | 153 | 4 | estornarPontos, itensVenda, listar, registrar |
-| `estoque.js` | 198 | 5 | buscarVariacoes, kardex, listarCompleto, movimentar, reposicao |
+| `estoque.js` | 207 | 5 | buscarVariacoes, kardex, listarCompleto, movimentar, reposicao |
 | `estoques.js` | 474 | 20 | aplicar, aplicarEstrito, arred, conferirSaldo, conteudo, daLoja, desativar, garantirDaLoja, +13 |
 | `filtro-estoque.js` | 50 | 1 | descreverFiltro, filtrarEstoque, filtroAtivo |
 | `financeiro.js` | 142 | 5 | baixar, excluir, fluxo, listar, salvar |
@@ -126,14 +126,14 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `clientes.js` | 538 | viewClientes |
 | `compras.js` | 229 | viewCompras |
 | `configuracoes.js` | 2170 | viewConfiguracoes |
-| `estoque.js` | 1366 | abrirEtiquetas, ean13Svg, formMovimento, formMovimentoProduto, viewEstoque |
+| `estoque.js` | 1402 | abrirEtiquetas, ean13Svg, formMovimento, formMovimentoProduto, viewEstoque |
 | `estoques.js` | 989 | viewEstoques |
 | `etiquetas.js` | 169 | CSS_ETQ, abrirEtiquetasLote, imprimirFolhaEtiquetas |
 | `financeiro.js` | 261 | viewFinanceiro |
 | `impressao.js` | 179 | LIMITES, PADRAO, aplicarEstiloImpressao, cssCupomArquivo, cssCupomTela |
 | `mensagens.js` | 758 | abrirBalao, encerrarTelaMensagens, iniciarMensagens, pararMensagens, viewMensagens |
 | `neutralino.js` | 2 | — |
-| `novidades.js` | 1289 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
+| `novidades.js` | 1304 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
 | `pdv.js` | 2666 | calcResgateLocal, imprimirVale, modalValeEmitido, viewPdv |
 | `ranking.js` | 360 | viewRanking |
 | `relatorios.js` | 2030 | viewRelatorios |

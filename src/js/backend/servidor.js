@@ -2658,7 +2658,7 @@ async function processar(canal, payload, sess) {
     if (!rota) return { ok: false, erro: `Rota desconhecida: ${canal}` };
     // v3.37.0 — sessão de TERMINAL é conferida no banco a cada pedido: usuário
     // desativado ou rebaixado perde o acesso na hora (antes valia até 12 h).
-    if (sess !== sessao) {
+    if (sess !== sessao && !sess._mcp) {
       // v3.39.0 — painel do servidor: quem falou com este computador e quando
       const pl = payload && typeof payload === 'object' ? payload : {};
       const chave = String(pl._terminal || pl._ip || '?').slice(0, 60);
@@ -2669,7 +2669,7 @@ async function processar(canal, payload, sess) {
     if (sess !== sessao && sess.usuario && db) {
       const u = db.prepare('SELECT id, nome, usuario, perfil, permissoes FROM usuarios WHERE id=? AND ativo=1').get(sess.usuario.id);
       if (!u) { sess.usuario = null; return { ok: false, erro: 'Sessão encerrada: usuário desativado. Entre novamente.' }; }
-      sess.usuario = { id: u.id, nome: u.nome, usuario: u.usuario, perfil: u.perfil,
+      sess.usuario = { id: u.id, nome: sess._mcp ? `${u.nome} (Claude/MCP)` : u.nome, usuario: u.usuario, perfil: u.perfil,
                        permissoes: permissoes.efetivas(u.perfil, u.permissoes) };
     }
     if (exigirLogin(canal) && !sess.usuario) {
@@ -2684,7 +2684,7 @@ async function processar(canal, payload, sess) {
       return { ok: false, erro: 'Apenas o administrador pode fazer isto.' };
     }
     // v3.38.0 — mexer no pendrive de segurança só no computador principal
-    if ((canal === 'backup:espelhoEscolher' || canal === 'backup:espelhoDesligar' || canal.startsWith('servidor:')) && sess !== sessao) {
+    if ((canal === 'backup:espelhoEscolher' || canal === 'backup:espelhoDesligar' || canal.startsWith('servidor:')) && sess !== sessao && !sess._mcp) {
       return { ok: false, erro: 'Isto só pode ser feito no computador principal.' };
     }
     const permNec = PERM_ROTA[canal];
@@ -3444,6 +3444,38 @@ async function _iniciar() {
 export function pronto() {
   if (!_pronto) _pronto = _iniciar();
   return _pronto;
+}
+
+// ── Ponte MCP (v3.43.3+) ──────────────────────────────────────────────────────
+// O Claude controla o app SEM usar a tela. As chamadas passam pelo MESMO
+// processar() da tela (login, licença, permissões, fila, trava de admin, tokens
+// de desconto): nada de SQL de escrita à parte. A sessão do MCP é a de um
+// administrador REAL do banco (sem senha), marcada `_mcp` — tratada como o
+// computador principal e identificada na auditoria como "(Claude/MCP)".
+const _sessaoMcp = { usuario: null, _mcp: true };
+export async function apiMcp(canal, payload) {
+  await pronto();
+  if (!db) return { ok: false, erro: 'O banco ainda não está aberto.' };
+  const adm = db.prepare("SELECT id, nome, usuario, perfil, permissoes FROM usuarios WHERE perfil='admin' AND ativo=1 ORDER BY id LIMIT 1").get();
+  if (!adm) return { ok: false, erro: 'Não há administrador ativo no banco para o MCP usar.' };
+  _sessaoMcp.usuario = { id: adm.id, nome: adm.nome, usuario: adm.usuario, perfil: 'admin',
+                         permissoes: permissoes.efetivas('admin', adm.permissoes) };
+  return processar(canal, payload, _sessaoMcp);
+}
+// Leitura direta (somente SELECT, validada pela ponte) e interruptor da ponte.
+export function mcpConsultar(sql, params) {
+  if (!db) throw new Error('O banco ainda não está aberto.');
+  return db.prepare(sql).all(Array.isArray(params) ? params : []);
+}
+export function mcpLigado() {
+  try { return !!db && config.obter(db).config.mcp_ligado !== '0'; } catch { return true; }
+}
+// Cópia de segurança imediata (mesma função da cópia automática do app).
+export async function mcpCopiaAgora(motivo) {
+  await pronto();
+  if (!db) return null;
+  try { await db.salvarAgora(); } catch { /* */ }
+  return copiaSeguranca(String(motivo || 'mcp').replace(/[^\w-]/g, '').slice(0, 20) || 'mcp', true);
 }
 
 // A função que o frontend usa: mesma assinatura da V1.

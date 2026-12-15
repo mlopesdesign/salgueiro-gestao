@@ -27,6 +27,7 @@ export async function viewConfiguracoes(alvo, abaInicial) {
         <button data-aba="backup">💾 Backup</button>
         ${setorAtivo('rede') ? '<button data-aba="rede">🌐 Rede</button>' : ''}
         ${ehAdmin() && !EM_REDE ? '<button data-aba="servidor">🖥️ Servidor</button>' : ''}
+        ${ehAdmin() && !EM_REDE ? '<button data-aba="mcp">🤖 Claude (MCP)</button>' : ''}
         <button data-aba="pdv">🛒 PDV</button>
         <button data-aba="relatorios">📊 Relatórios</button>
         <button data-aba="impressoras">🖨️ Impressoras</button>
@@ -38,7 +39,7 @@ export async function viewConfiguracoes(alvo, abaInicial) {
       <div id="aba-conteudo"></div>
     </div>`);
   const corpo = tela.querySelector('#aba-conteudo');
-  const abas = { aparencia: abaAparencia, loja: abaLoja, lojas: abaLojas, estoques: abaEstoques, pontos: abaPontos, usuarios: abaUsuarios, nuvem: abaNuvem, backup: abaBackup, rede: abaRede, servidor: abaServidor, licenca: abaLicenca, pdv: abaPdv, relatorios: abaRelatorios, impressoras: abaImpressoras, atualizacao: abaAtualizacao, clientes: abaCategoriaClientes };
+  const abas = { aparencia: abaAparencia, loja: abaLoja, lojas: abaLojas, estoques: abaEstoques, pontos: abaPontos, usuarios: abaUsuarios, nuvem: abaNuvem, backup: abaBackup, rede: abaRede, servidor: abaServidor, mcp: abaMcp, licenca: abaLicenca, pdv: abaPdv, relatorios: abaRelatorios, impressoras: abaImpressoras, atualizacao: abaAtualizacao, clientes: abaCategoriaClientes };
   tela.querySelectorAll('.abas button').forEach(b => {
     b.onclick = () => {
       tela.querySelectorAll('.abas button').forEach(x => x.classList.toggle('ativa', x === b));
@@ -1251,6 +1252,45 @@ async function renderListaBackups(painel) {
 
 // ---- Aba: Acesso em Rede (multiterminal) ----
 // v3.39.0 — MODO SERVIDOR (Fase 1 do projeto Servidor + Terminais)
+// Controle pelo Claude (MCP) — só administrador, só no computador principal (v3.43.4+)
+async function abaMcp(corpo) {
+  const painel = el(`<div class="painel" style="padding:22px;max-width:680px">
+    <h3 style="margin:0 0 6px">🤖 Controle pelo Claude (MCP)</h3>
+    <p style="color:var(--texto-suave);margin:0 0 14px">
+      Com a chave ligada, o Claude (assistente de IA) consegue consultar e operar o sistema <b>em segundo plano</b>,
+      sem usar a tela, o mouse nem o teclado deste computador. Ele age como administrador, passa pelas mesmas regras
+      da tela e cada ação fica na auditoria como <b>(Claude/MCP)</b>.
+    </p>
+    <label class="chave"><input type="checkbox" id="mcp-chave"><span class="chave-trilho"></span>
+      <span class="chave-texto">Permitir que o Claude controle o sistema</span></label>
+    <div class="erro" id="mcp-erro" style="margin-top:8px"></div>
+    <h4 style="margin:20px 0 8px">O que ele NÃO faz</h4>
+    <ul style="color:var(--texto-suave);margin:0 0 6px;padding-left:20px;line-height:1.7">
+      <li>Não dá desconto, não lança cortesia e não vende a preço de custo.</li>
+      <li>Não vê nem troca senhas; imagens e logos não saem do sistema.</li>
+      <li>Ações que apagam ou movimentam dinheiro/estoque em lote só rodam depois da sua confirmação.</li>
+    </ul>
+    <p id="mcp-estado" style="color:var(--texto-suave);font-size:12px;margin:12px 0 0"></p>
+  </div>`);
+  corpo.appendChild(painel);
+  const chave = painel.querySelector('#mcp-chave'), erroEl = painel.querySelector('#mcp-erro'), estado = painel.querySelector('#mcp-estado');
+  const pintar = () => { estado.textContent = chave.checked ? 'Ligado: o Claude pode operar o sistema agora.' : 'Desligado: o Claude não consegue operar o sistema.'; };
+  const r = await api('config:obter');
+  chave.checked = !(r && r.ok && r.config && r.config.mcp_ligado === '0');
+  pintar();
+  chave.onchange = async () => {
+    const ligar = chave.checked;
+    if (!ligar && !confirm('Desligar o controle pelo Claude?')) { chave.checked = true; return; }
+    erroEl.textContent = ''; chave.disabled = true;
+    try {
+      const s = await api('config:salvar', { mcp_ligado: ligar ? '1' : '0' });
+      if (!s || !s.ok) { chave.checked = !ligar; erroEl.textContent = (s && s.erro) || 'Não foi possível salvar.'; }
+      else { try { await recarregarConfig(); } catch { /* */ } toast(ligar ? 'Controle pelo Claude ligado.' : 'Controle pelo Claude desligado.'); }
+    } catch (e) { chave.checked = !ligar; erroEl.textContent = String((e && e.message) || e); }
+    chave.disabled = false; pintar();
+  };
+}
+
 async function abaServidor(corpo) {
   const painel = el(`<div class="painel" style="padding:22px;max-width:680px">
     <h3 style="margin:0 0 6px">🖥️ Este computador é o servidor da loja</h3>

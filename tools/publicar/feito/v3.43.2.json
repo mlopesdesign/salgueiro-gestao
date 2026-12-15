@@ -1,0 +1,7 @@
+{
+    "sha256":  "7b4b550bc1a6e33f8f207a931f504b44bc0effa1a9ce8cb0d1f82efac634cdf0",
+    "titulo":  "v3.43.2 — Correção urgente da tela vermelha ao abrir",
+    "asset":  "Portable\\resources.neu",
+    "tag":  "v3.43.2",
+    "notas":  "tools\\publicar\\notas-v3.43.2.md"
+}
