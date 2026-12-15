@@ -1291,6 +1291,15 @@ function relatorioEvento(db, p) {
       vendas_custo: custoResumo,
       conciliacao, origem,
       trocas: trocasResumo,
+      // Vendas e trocas (fase 1): soma das vendas com o efeito das trocas.
+      // Salgueiro + trocas = vendas próprias + diferença paga pela cliente.
+      // Consignados + trocas = vendas de consignados + efeito no repasse das trocas.
+      vendas_trocas: (() => {
+        const consigEf = arred(consigTrocasLista.reduce((s, m) => s + (m.tipo === 'saiu' ? m.repasse : -m.repasse), 0));
+        const salgueiro = arred(origem.proprio.total + trocasResumo.saldo);
+        const consignado = arred(origem.consignado.total + consigEf);
+        return { salgueiro, consignado, total: arred(salgueiro + consignado), consig_efeito: consigEf };
+      })(),
       // ticket médio só sobre vendas que geraram receita (ignora cortesias)
       ticket: (() => {
         const pagas = vendas.filter(v => v.liquido > 0);

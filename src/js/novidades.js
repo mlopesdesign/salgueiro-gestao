@@ -3,6 +3,16 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.10',
+    data: '2026-12-15',
+    titulo: 'Vendas e trocas: novos totais no Relatório de Evento',
+    itens: [
+      '📊 Relatório de Evento: três novos quadros somam as trocas às vendas. "Vendas e trocas" é o total geral.',
+      '🛍️ "Vendas Salgueiro + trocas" e "Vendas de consignados + trocas" mostram cada parte separada.',
+      '🔒 Esses valores aparecem só para o administrador.',
+    ],
+  },
+  {
     versao: '3.43.9',
     data: '2026-12-15',
     titulo: 'Suporte pelo Claude (MCP) ligado de fábrica',

@@ -1,5 +1,5 @@
 // Relatórios — vendas, curva ABC, peças paradas, exportação CSV/PDF/impressão
-import { api, el, esc, moeda, toast, modal, getConfig, pode } from './app.js';
+import { api, el, esc, moeda, toast, modal, getConfig, pode, ehAdmin } from './app.js';
 import { imprimirFolhaA4 } from './impressao.js';
 
 // Impressão / PDF: monta uma folha limpa e chama a impressão do sistema
@@ -365,6 +365,15 @@ async function abaEvento(corpo, opcoes) {
         <div class="card ev-card-abate"><div class="rotulo">Vendido a preço de custo</div>
           <div class="valor">${moeda(_custo.cobrado)}</div>
           ${_subCard ? `<div class="ev-card-sub">${_custo.pecas} peça(s) · margem aberta ${moeda(_custo.margem_aberta)}</div>` : ''}</div>` : ''}
+        ${ehAdmin() ? `
+        <div class="card ev-card-vt"><div class="rotulo">Vendas e trocas</div>
+          <div class="valor">${moeda((t.vendas_trocas || {}).total || 0)}</div>
+          ${_subCard ? `<div class="ev-card-sub">vendas Salgueiro + trocas · vendas de consignados + trocas</div>` : ''}</div>
+        <div class="card ev-card-salgueiro"><div class="rotulo">Vendas Salgueiro + trocas</div>
+          <div class="valor">${moeda((t.vendas_trocas || {}).salgueiro || 0)}</div></div>
+        <div class="card ev-card-consig"><div class="rotulo">Vendas de consignados + trocas</div>
+          <div class="valor">${moeda((t.vendas_trocas || {}).consignado || 0)}</div></div>
+        ` : ''}
         <div class="card ev-card-salgueiro"><div class="rotulo">Vendas do Salgueiro</div>
           <div class="valor">${moeda(_orig.proprio.total)}</div>
           ${_subCard ? `<div class="ev-card-sub">${_orig.proprio.pecas} peça(s) próprias · tabela ${moeda(_orig.proprio.tabela)}</div>` : ''}</div>
