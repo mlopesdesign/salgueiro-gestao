@@ -3,6 +3,14 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.5',
+    data: '2026-12-15',
+    itens: [
+      '🛒 CORREÇÃO NO CAIXA: a busca de produtos do PDV agora mostra a quantidade do estoque DA LOJA deste caixa. Antes aparecia o total de todas as lojas, e o caixa da Boutique Móvel via peças que só existiam nas outras lojas.',
+      '↕️ As peças que têm saldo nesta loja aparecem primeiro. As que não têm saldo aqui ficam esmaecidas, com o aviso "sem estoque aqui" e quantas existem em outros estoques. Para vender, transfira a peça em Estoques (locais).',
+    ],
+  },
+  {
     versao: '3.43.4',
     data: '2026-12-10',
     itens: [

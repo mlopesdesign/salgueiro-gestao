@@ -1,3 +1,14 @@
+## v3.43.5 — PDV: a busca mostra o estoque da loja do caixa
+
+## O que mudou
+- **Caixa (PDV):** a busca de produtos mostrava o total de todas as lojas; a Boutique Móvel via peças que não estavam no estoque dela. Agora mostra o saldo do estoque da loja do caixa, com as peças que existem só em outros estoques esmaecidas ("sem estoque aqui").
+- Ao tentar vender uma peça sem saldo na loja, a mensagem diz quantas há em outros estoques e orienta transferir.
+
+## Como atualizar
+Aguarde a notificação automática dentro do app, ou instale o Setup por cima (os dados são mantidos).
+
+---
+
 ## v3.43.3 — Salgueiro Terminal 1.0.3: impressora dos caixas não para mais
 
 ## O que mudou

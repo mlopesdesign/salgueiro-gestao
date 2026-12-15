@@ -6,6 +6,15 @@
 ---
 
 
+## MCP — controle pelo Claude (10/12/2026, sem subir versão)
+- Slug `ml-salgueiro-gestao`, prefixo `mlsg`, caixa em `%USERPROFILE%\.ml-salgueiro-gestao\mcp`. Código do app: `src/js/backend/ponte-mcp.js` (base), `src/js/backend/mcp-app.js` (ações), `servidor.js` (`apiMcp`, `mcpConsultar`, `mcpLigado`, `mcpCopiaAgora`), boot em `app.js` (1 linha em `if (NO_APP)`), aba "🤖 Claude (MCP)" em `configuracoes.js` (só admin fora da rede; grava `mcp_ligado` por `config:salvar`). Servidor MCP em `mcp/` (`app.config.json`, `server/acoes-app.js`, `test/`, `ml-salgueiro-gestao-1.0.0.mcpb`). 140 ferramentas (132 específicas + comuns + app_abrir).
+- Passa pelo MESMO `processar()` da tela, como administrador real do banco sem senha, auditado "(Claude/MCP)". Caixa de PDV por terminal: `_terminal = localStorage.salg_terminal_id`.
+- NÃO existem no MCP: `dev:*`, `auth:login`, `auth:trocarSenha`, `auth:autorizarDesconto`, `app:fecharEmergencia`, `backup:manual`, `backup:restaurar`, `backup:espelhoEscolher/Desligar`, `nuvem:conectar/desconectar/salvarClientId`, `rede:abrirNavegador/aplicar`, `servidor:ligar`, `config:imprimir`, `licenca:renovar`, mensagens/avisos, criar usuário/senha.
+- Sem desconto, sem cortesia, sem resgate de pontos e sem venda a custo (`venda:registrar`, recuperação de vendas e importação de vendas recusam). Destrutivas exigem `confirmar:true`. Restaurar só por `backup:restaurarLocal` (`mlsg_backup_restaurar`). xlsx/pdf em `...\mcp\exportados\` (resposta só com o caminho). `data:image`/logos viram `[imagem omitida]`; colunas senha*/hash* são removidas (também em `db:consulta`).
+- Testes: `cd mcp && npm test` (9 ok; usa `testes/harness.mjs` + regras reais do `core/`). Backup dos arquivos tocados: `_backup_mcp_20261210`.
+- 10/12/2026: `app:sair` agora exige `confirmar:true` (`comuns.js` + `ponte-mcp.js` recopiada do mcp-base); teste novo no e2e, `npm test` 9/9, `.mcpb` 1.0.0 regerado (3,8 MB). Backup: `_backup_mcp_20261210_sair/`.
+- PENDENTE (Windows): `npm install` em `mcp\` (node_modules não foi copiado do /tmp), instalar o `.mcpb` no Claude Desktop, e na próxima versão do app (3.43.4+) empacotar `src/js/backend/mcp-app.js`/`ponte-mcp.js` (já estão em `src/`). Conferir com o app aberto: `mlsg_app_status` e `mlsg_loja_resumo`; `versaoMinApp` = 3.43.3 (ajustar para a versão que levar a ponte).
+
 ## Sessão 08/12/2026
 
 - v3.43.3: Salgueiro Terminal 1.0.3 (impressão blindada: perfil Edge próprio, prazos com kill, fila, log, nome de impressora renomeada). Pacote novo em src/terminal/.
@@ -1315,3 +1324,7 @@ Commitado e tagueado até **v3.25.41**. O histórico voltou a acompanhar o disco
 > Experimento de sincronização via Google Drive encerrado: o sandbox Linux não
 > monta unidades do Drive, então o `resources.neu` não saia do build.
 
+## Sessão 15/12/2026
+
+- v3.43.5: busca do PDV mostra o saldo do estoque da loja do caixa (caso Boutique Móvel). Código MCP (ponte-mcp.js/mcp-app.js, hunks em servidor.js/app.js/configuracoes.js/config.js) continua NÃO commitado e fora do build.
+- Banco real do cliente (15/12 ~16:58) está em PROVAS\auditoria-movel-20261215 (ignorado pelo git; apagar quando o Marcio mandar).

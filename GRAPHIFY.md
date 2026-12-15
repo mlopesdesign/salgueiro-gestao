@@ -3,7 +3,7 @@
 > Mapa técnico gerado automaticamente por `tools/graphify.js`.
 > **Não edite à mão.** Regere com `node tools/graphify.js` a cada alteração estrutural.
 
-**Versão:** 3.43.3 · **Gerado em:** 2026-12-09
+**Versão:** 3.43.5 · **Gerado em:** 2026-12-15
 **Aplicação:** `br.com.mllopes.salgueirogestao` (Neutralino 6 + WebView2)
 **Cliente:** Boutique do Salgueiro · **Autor:** ML Lopes Design
 
@@ -63,6 +63,8 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `catalogo` | 📔 Catálogo | `src/js/catalogo.js` |
 | `mensagens` | 💬 Mensagens | `src/js/mensagens.js` |
 | `config` | ⚙️ Configurações | — (em app.js) |
+| `backup` | 💾 Backup | — (em app.js) |
+| `atualizacao` | 🔄 Atualização | — (em app.js) |
 
 ---
 
@@ -75,12 +77,12 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `clientes.js` | 223 | 7 | excluirCategoria, exportar, importar, listar, listarCategorias, salvar, salvarCategoria |
 | `codigos.js` | 236 | 3 | LIMITE_RESTAURACAO, MIGR_CHAVE, REVERTE_CHAVE, SEQ_INICIAL, _zerarMarcaTeste, codigoAposentado, definirMarcaExterna, etiquetasATrocar, +8 |
 | `compras.js` | 157 | 8 | cancelarCompra, criarCompra, excluirFornecedor, listarCompras, listarFornecedores, obterCompra, receberCompra, salvarFornecedor |
-| `config.js` | 86 | 2 | obter, salvar |
+| `config.js` | 87 | 2 | obter, salvar |
 | `consignacao.js` | 179 | 6 | acertar, corrigirCortesiasPendentes, estornarDevolucao, listar, registrarSaida, resumo |
 | `crediario.js` | 109 | 5 | aniversariantes, excluirCliente, obterCliente, parcelasAbertas, receberParcela |
 | `dashboard.js` | 275 | 2 | resumo |
 | `devolucoes.js` | 153 | 4 | estornarPontos, itensVenda, listar, registrar |
-| `estoque.js` | 183 | 5 | buscarVariacoes, kardex, listarCompleto, movimentar, reposicao |
+| `estoque.js` | 198 | 5 | buscarVariacoes, kardex, listarCompleto, movimentar, reposicao |
 | `estoques.js` | 474 | 20 | aplicar, aplicarEstrito, arred, conferirSaldo, conteudo, daLoja, desativar, garantirDaLoja, +13 |
 | `filtro-estoque.js` | 50 | 1 | descreverFiltro, filtrarEstoque, filtroAtivo |
 | `financeiro.js` | 142 | 5 | baixar, excluir, fluxo, listar, salvar |
@@ -110,18 +112,20 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 |---|---|---|
 | `ambiente.js` | 980 | 19 |
 | `db.js` | 774 | 6 |
+| `mcp-app.js` | 406 | 3 |
+| `ponte-mcp.js` | 111 | 3 |
 | `servidor-rede-embutido.js` | 984 | 30 |
-| `servidor.js` | 3462 | 21 |
+| `servidor.js` | 3494 | 21 |
 
 ## 6. Telas (`src/js`)
 
 | Arquivo | Linhas | Exporta |
 |---|---|---|
-| `app.js` | 2365 | EM_REDE, ajustarLarguraModal, api, aplicarTema, campoTroco |
+| `app.js` | 2373 | EM_REDE, ajustarLarguraModal, api, aplicarTema, campoTroco |
 | `catalogo.js` | 262 | viewCatalogo |
 | `clientes.js` | 538 | viewClientes |
 | `compras.js` | 229 | viewCompras |
-| `configuracoes.js` | 2129 | viewConfiguracoes |
+| `configuracoes.js` | 2170 | viewConfiguracoes |
 | `estoque.js` | 1366 | abrirEtiquetas, ean13Svg, formMovimento, formMovimentoProduto, viewEstoque |
 | `estoques.js` | 989 | viewEstoques |
 | `etiquetas.js` | 169 | CSS_ETQ, abrirEtiquetasLote, imprimirFolhaEtiquetas |
@@ -129,8 +133,8 @@ index.html  (BOM UTF-8 + meta charset — sem isso o WebView2 quebra os acentos)
 | `impressao.js` | 179 | LIMITES, PADRAO, aplicarEstiloImpressao, cssCupomArquivo, cssCupomTela |
 | `mensagens.js` | 758 | abrirBalao, encerrarTelaMensagens, iniciarMensagens, pararMensagens, viewMensagens |
 | `neutralino.js` | 2 | — |
-| `novidades.js` | 1273 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
-| `pdv.js` | 2659 | calcResgateLocal, imprimirVale, modalValeEmitido, viewPdv |
+| `novidades.js` | 1289 | CSS_NOVIDADES, NOVIDADES, htmlNovidades |
+| `pdv.js` | 2666 | calcResgateLocal, imprimirVale, modalValeEmitido, viewPdv |
 | `ranking.js` | 360 | viewRanking |
 | `relatorios.js` | 2030 | viewRelatorios |
 

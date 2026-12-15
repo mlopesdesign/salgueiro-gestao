@@ -598,7 +598,7 @@ const rotas = {
   // Digitar mais letras reduz a lista e as fotos voltam a aparecer.
   'estoque:buscar': async (p) => {
     const FOTOS_BUSCA = 40;
-    const r = estoque.buscarVariacoes(db, p.termo);
+    const r = estoque.buscarVariacoes(db, p.termo, p.loja_id);
     // etiqueta antiga (código aposentado na v3.35.2): avisa em vez de "nada encontrado"
     if (r.ok && !r.variacoes.length) r.etiqueta_antiga = codigos.codigoAposentado(db, p.termo);
     if (r.ok) {

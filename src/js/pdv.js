@@ -376,8 +376,12 @@ function telaVenda(alvo, caixa, manterVenda = false) {
   }
   refresco = desenhar;
 
+  // v3.43.5 — diz onde a peça está, em vez de só recusar
+  const msgSemEstoque = (v) => (v.estoque_total > 0
+    ? `Sem estoque nesta loja. Há ${v.estoque_total} em outros estoques: transfira em Estoques (locais).`
+    : 'Sem estoque desta variação.');
   function addItem(v) {
-    if (v.estoque <= 0) { toast('Sem estoque desta variação.', true); return; }
+    if (v.estoque <= 0) { toast(msgSemEstoque(v), true); return; }
     const existente = itens.find(i => i.variacao_id === v.id);
     if (existente) {
       if (existente.qtd + 1 > v.estoque) { toast('Estoque insuficiente.', true); return; }
@@ -408,8 +412,10 @@ function telaVenda(alvo, caixa, manterVenda = false) {
     const termo = $busca.value.trim();
     $sug.innerHTML = '';
     if (termo.length < 2) return;
-    const r = await api('estoque:buscar', { termo });
+    const r = await api('estoque:buscar', { termo, loja_id: caixa?.loja_id || 0 });
     const lista = r.ok ? r.variacoes : [];
+    // v3.43.5 — peças com saldo nesta loja primeiro; as sem saldo vão ao fim, esmaecidas
+    if (r.ok && r.estoque_local) lista.sort((a, b) => (b.estoque > 0) - (a.estoque > 0));
     if (lista.length === 1 && lista[0].codigo_barras === termo) { addItem(lista[0]); return; }
     if (!lista.length && r.etiqueta_antiga) {
       // v3.35.2 — etiqueta com código aposentado: NÃO vende, pede a troca
@@ -430,9 +436,10 @@ function telaVenda(alvo, caixa, manterVenda = false) {
         ${lista.length} resultado(s) — role para ver todos. Digite mais letras para afinar a busca.</div>`));
     }
     for (const v of lista) {
-      const s = el(`<div class="sug">
+      const semAqui = r.estoque_local && v.estoque <= 0;
+      const s = el(`<div class="sug"${semAqui ? ' style="opacity:.55"' : ''}>
         <span class="sug-info">${v.foto ? `<img class="thumb thumb-sm" src="${v.foto}">` : '<span class="thumb thumb-sm thumb-vazio">👗</span>'}<span><b>${esc(v.produto)}</b> — ${esc(v.cor)}/${esc(v.tamanho)}
-          <small>(${v.estoque} un.)</small></span></span><b>${moeda(v.preco_venda)}</b></div>`);
+          <small>${semAqui ? `(sem estoque aqui${v.estoque_total > 0 ? ` · ${v.estoque_total} em outros estoques` : ''})` : `(${v.estoque} un.)`}</small></span></span><b>${moeda(v.preco_venda)}</b></div>`);
       s.onclick = () => addItem(v);
       $sug.appendChild(s);
     }

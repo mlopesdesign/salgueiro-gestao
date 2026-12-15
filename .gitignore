@@ -66,3 +66,6 @@ tools/publicar/resultado.txt
 recuperar-loja/
 # copia de trabalho do projeto Salgueiro Terminal (fonte real: E:\Projetos\SALGUEIRO TERMINAL)
 _ponte-terminal/
+
+# Banco real do cliente copiado para auditoria — nunca vai ao Git
+PROVAS/

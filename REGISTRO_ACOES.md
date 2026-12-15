@@ -80,3 +80,38 @@
 - CERTO: corrigido para template literal; criado `testes/teste-sintaxe-modulos.mjs` (53 arquivos OK; reproduz o erro no arquivo antigo). Rodar antes de todo build.
 - 2026-12-09 — Auditei o servidor quando o Marcio apontou o TERMINAL e olhei a máquina dele sem ele pedir. ERRADO: ele mandou auditar o código do terminal. CERTO depois: auditoria de windows.js do terminal, correção na 1.0.3 e teste do script no Windows (Edge preso, nome de impressora, tempos).
 - 2026-12-09 — Propus prazo de 15 s por etapa; o Marcio disse que é muito para o cliente esperando. CERTO: 4 s (Edge) / 5 s (Sumatra), com o tempo normal em ~2,5 s.
+
+## 2026-12-10 — MCP do Salgueiro Gestão (sem subir versão)
+- CERTO: `src/js/backend/mcp-app.js` sobre `apiMcp` (mesmo `processar()` da tela, admin real sem senha, "(Claude/MCP)"); caixa por terminal via `salg_terminal_id`; 132 ações específicas; `mcp/` gerado com `gerar-mcp.mjs`; `npm test` 9/9; `--pack` gerou o .mcpb (3,7 MB). Aba "🤖 Claude (MCP)" e linha de boot em `app.js` (CRLF preservado).
+- CERTO: venda do MCP recusa desconto/cortesia/pontos/custo; recuperação de vendas recusa recebido menor que a tabela; importação recusa coluna de desconto; xlsx/pdf viram arquivo em `exportados\`.
+- ERRADO (corrigido pelo teste): comentário com `senha*/hash*` fechava o `/** */` e quebrava o módulo; campos `desconto`/`tipo_venda` fora do esquema zod eram descartados em silêncio (a venda passaria sem recusa) — agora estão no esquema marcados "NÃO USE" e recusados.
+- Disco E: lento: npm install/test/pack foram feitos em /tmp; copiado só o resultado (sem node_modules).
+
+## 2026-12-10 — app:sair exige confirmar:true (MCP do Salgueiro Gestão, sem subir versão)
+- CERTO: `src/js/backend/ponte-mcp.js` recopiado do mcp-base (diff antes: só a linha do `app:sair` e o comentário; nada personalizado perdido). `mcp/server/comuns.js` regerado (`confirmar: z.literal(true)`); manifest, README, index, caixa e fabrica saíram idênticos; `app.config.json` e `server/acoes-app.js` intactos (SHA-256 igual). `mcp-app.js` não define `app:sair` próprio (grep), então vale o da ponte.
+- CERTO: teste novo em `mcp/test/e2e.test.mjs` ("app_sair sem confirmar é recusado e nada fecha": sem confirmar, `confirmar:false`, `'true'` e pedido cru na ponte recusados; com `confirmar:true` fecha). `npm test` 9/9. `.mcpb` regerado (3,8 MB, 1.0.0).
+- ERRADO (corrigido): comando longo estourou o tempo no meio de um teste "com ponte antiga" e deixou a ponte antiga na cópia /tmp; conferi com `cmp` contra a base antes de testar e copiar. /tmp lotou (outros agentes); limpei só o meu.
+- Backup: `_backup_mcp_20261210_sair/`. Pendente: vale no app só a partir da próxima versão publicada.
+
+
+## 2026-12-11 — instalação do TIME-SOFTWARE
+Modelo da sessão: claude-sonnet-5-5. Arquivos alterados que já existiam têm cópia em `E:\Projetos\CLAUDE\backups\TIME-2026-12-11\SOFTWARE\LOJA FISICA SALGUEIRO V2`.
+
+- CERTO: gravados TIME-SOFTWARE.md, TRAVAS.md, CHECKLIST-ENTREGA.md, PROVAS/, .claude/settings.json, 3 hooks, 7 agentes e as linhas no CLAUDE.md e AGENTS.md.
+- CERTO: portões testados direto nos scripts, 7 de 7 casos.
+- CERTO: SessionStart rodou numa abertura real e injetou o TRAVAS.md; modelo Sonnet e os 7 agentes carregaram.
+- NÃO FEITO: testes dentro de uma conversa (portão Stop, `/tasks`, negação ao vivo). Motivo: login do `claude` no terminal expirado (`claude auth login`).
+
+## 2026-12-14 — Travas do Marcio (linha no topo)
+- Ação: acrescentada uma linha no topo deste arquivo apontando para as travas em `E:\Projetos\CLAUDE\PADRAO-MARCIO-CLAUDE.md` (seção TRAVAS DO MARCIO). Sem outras mudanças.
+- Resultado: linha inserida no arquivo (feito). Commit não feito aqui: a pasta já tinha alterações pendentes no REGISTRO.
+- Modelo: Haiku 5.5.
+
+## 2026-12-14 — Equipe de agentes
+- CERTO: criados em .claude\agents (8): sw-seguranca, sw-redator-ux, sw-performance, rev-financeiro, rev-fiscal, sw-dados, rev-lgpd, sw-mcp.
+- PENDENTE: portao-agentes.ps1 não foi alterado e só libera os nomes antigos; os agentes novos ainda não podem ser chamados neste projeto.
+
+## 2026-12-14 — Portão de agentes (autorizado pelo Marcio)
+- CERTO: acrescentados à lista de portao-agentes.ps1: rev-financeiro, rev-fiscal, rev-lgpd, sw-dados, sw-mcp, sw-performance, sw-redator-ux, sw-seguranca. Cópia em portao-agentes.ps1.bak-20261214. Resolve a pendência anterior.
+
+- 2026-12-15 — v3.43.5 (busca do PDV por estoque da loja): auditei o cliente PDV SERVIDOR via ML CONNECT, só leitura; copiei o banco para PROVAS\auditoria-movel-20261215 (autorizado pelo Marcio; PROVAS agora no .gitignore). CERTO: causa achada lendo código e banco (busca usava total geral); teste no banco real 8/8. ERRADO: afirmei antes que o PDV podia vender peça sem saldo local — o servidor já recusa (core/pdv.js:441-448); era só a lista. Build feito de cópia limpa do HEAD para não levar o código MCP pendente; conferido o .neu contra o anterior (mesma lista de arquivos, sem .fuse_hidden).

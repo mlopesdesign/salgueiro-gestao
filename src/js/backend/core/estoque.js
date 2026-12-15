@@ -11,7 +11,12 @@ const arred = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // pesquisava, não achava e concluía que o cadastro não tinha entrado — mas era o
 // corte: a ordem é alfabética, então quem estava no fim da lista nunca aparecia.
 // Agora o teto é folgado e a tela mostra tudo, com rolagem. (v3.25.41)
-function buscarVariacoes(db, termo) {
+//
+// v3.43.5 — com `lojaId` (caixa do PDV), `estoque` passa a ser o saldo do estoque
+// DAQUELA loja e `estoque_total` guarda o total geral. Antes o PDV mostrava só o
+// total geral: o caixa da Boutique Móvel via peças que só existiam nas outras
+// lojas. Sem `lojaId` (relatórios, troca, devolução) nada muda: `estoque` = total.
+function buscarVariacoes(db, termo, lojaId) {
   const t = String(termo || '').trim();
   if (!t) return { ok: true, variacoes: [] };
   const like = `%${t}%`;
@@ -30,7 +35,17 @@ function buscarVariacoes(db, termo) {
     ORDER BY p.nome, v.cor, v.tamanho
     LIMIT 500
   `).all(t, like, like);
-  return { ok: true, variacoes: linhas };
+  const local = lojaId ? estoques.daLoja(db, Number(lojaId)) : null;
+  if (local && linhas.length) {
+    const sel = db.prepare('SELECT qtd FROM estoque_saldos WHERE estoque_id=? AND variacao_id=?');
+    for (const v of linhas) {
+      const r = sel.get(local.id, v.id);
+      v.estoque_total = v.estoque;
+      v.estoque = r ? Number(r.qtd) : 0;
+      v.estoque_local = local.nome;
+    }
+  }
+  return { ok: true, variacoes: linhas, estoque_local: local ? local.nome : null };
 }
 
 // tipo: 'entrada' | 'saida' | 'ajuste'
