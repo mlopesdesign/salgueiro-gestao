@@ -3,6 +3,15 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.9',
+    data: '2026-12-15',
+    titulo: 'Suporte pelo Claude (MCP) ligado de fábrica',
+    itens: [
+      '🤖 Nova aba Configurações › 🤖 Claude (MCP): o suporte consegue ver e ajustar o sistema diretamente, sem precisar acessar o computador. Vem ligada de fábrica.',
+      '🔒 Você pode desligar essa opção a qualquer momento na mesma aba. Tudo que o suporte fizer fica registrado no histórico como feito pelo Claude.',
+    ],
+  },
+  {
     versao: '3.43.8',
     data: '2026-12-15',
     titulo: 'Estoque do Almoxarifado Central confere com o histórico',
