@@ -3310,6 +3310,45 @@ async function _iniciar() {
       if (r && r.changes) console.log(`[migração] ${r.changes} troca(s) antigas marcadas como tipo_venda='troca'`);
     }
   } catch (e) { console.error('[migração] tipo_venda troca:', e.message); }
+  // Migração v3.43.8: SALDO INICIAL DO ALMOXARIFADO CENTRAL NO LIVRO.
+  // A migração v2.6.0 copiou o estoque para o Central direto no saldo (db.js),
+  // sem lançar nada no livro de movimentos. Resultado: o saldo do Central não
+  // batia com a soma do livro (218 pares). As lojas não tinham esse problema.
+  // Aqui cada diferença vira um lançamento no livro (sem mexer no saldo nem no
+  // total). Roda uma vez, marcado em config. Saldo ≠ livro é só divergência de
+  // registro; a conta do saldo continua a mesma.
+  try {
+    const migrKey = 'migr_saldo_inicial_central_v3438';
+    if (!db.prepare("SELECT valor FROM config WHERE chave=?").get(migrKey)) {
+      const central = db.prepare('SELECT id FROM estoques WHERE principal=1 LIMIT 1').get();
+      if (central) {
+        const faltas = db.prepare(`
+          SELECT s.variacao_id AS vid,
+                 s.qtd - COALESCE((SELECT SUM(m.qtd) FROM movimentos_estoque m
+                                    WHERE m.variacao_id=s.variacao_id AND m.estoque_id=s.estoque_id), 0) AS dif
+            FROM estoque_saldos s WHERE s.estoque_id=?`).all(central.id);
+        let n = 0;
+        db.exec('BEGIN');
+        try {
+          for (const f of faltas) {
+            if (Math.abs(f.dif) < 0.000001) continue;
+            db.prepare(`INSERT INTO movimentos_estoque (variacao_id, tipo, qtd, motivo, estoque_id)
+                        VALUES (?,?,?,?,?)`).run(
+              f.vid, f.dif > 0 ? 'entrada' : 'ajuste', f.dif,
+              'Saldo inicial do Almoxarifado Central (migração v2.6.0, lançado na v3.43.8)',
+              central.id);
+            n++;
+          }
+          db.prepare('INSERT INTO config (chave, valor) VALUES (?,?)').run(migrKey, '1');
+          db.exec('COMMIT');
+          if (n) console.log(`[migração] saldo inicial do Central lançado no livro: ${n} variação(ões)`);
+        } catch (e) {
+          db.exec('ROLLBACK');
+          console.error('[migração] saldo inicial do Central falhou, banco intacto:', e.message);
+        }
+      }
+    }
+  } catch (e) { console.error('[migração] saldo inicial do Central:', e.message); }
 
   // Migração v3.42.0: CORTESIA DE CONSIGNADO repassa só o CUSTO ao fornecedor.
   // Até a 3.41.x a peça consignada dada como cortesia gerava repasse cheio

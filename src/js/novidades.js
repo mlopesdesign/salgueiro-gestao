@@ -3,6 +3,15 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.8',
+    data: '2026-12-15',
+    titulo: 'Estoque do Almoxarifado Central confere com o histórico',
+    itens: [
+      '📦 O histórico do Almoxarifado Central passa a fechar com o saldo atual. Antes, parte do estoque inicial não aparecia no histórico, e a conta não batia.',
+      '🔒 Nada muda no saldo das peças: a correção só completa o histórico. Roda uma vez, sozinha, na primeira abertura.',
+    ],
+  },
+  {
     versao: '3.43.7',
     data: '2026-12-15',
     itens: [
