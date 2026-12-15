@@ -231,7 +231,7 @@ export async function viewEstoque(alvo) {
       </div>
       <div class="abas">
         <button data-aba="mov" class="ativa">Movimentar</button>
-        <button data-aba="kardex">Histórico (Kardex)</button>
+        <button data-aba="kardex">📜 Histórico de movimentação</button>
         <button data-aba="repo">Reposição</button>
         ${ehAdmin() ? '<button data-aba="recup">🧯 Recuperar vendas</button>' : ''}
         <button data-aba="etq" id="aba-etq" style="display:none">🏷️ Etiquetas a trocar</button>
@@ -880,31 +880,67 @@ export async function formMovimento(v, tipo, aoConcluir, estoqueFixo = null) {
 }
 
 // ---------- Aba: Kardex ----------
+// Historico INTEGRAL de tudo que mexeu no estoque (data, hora, produto, local,
+// quem fez). Sem limite de linhas: os filtros so restringem a lista.
 async function abaKardex(corpo) {
-  const r = await api('estoque:kardex', {});
+  const nomes = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste', venda: 'Venda', devolucao: 'Devolução', inventario: 'Inventário', transferencia: 'Transferência' };
+  const rl = await api('estoques:listar', {});
+  const locais = rl.ok ? rl.estoques : [];
   const painel = el(`
-    <div class="painel"><table>
-      <thead><tr><th>Data</th><th>Produto</th><th>Var.</th><th>Tipo</th>
-        <th class="num">Qtd</th><th>Motivo</th><th>Usuário</th></tr></thead>
-      <tbody></tbody>
-    </table></div>`);
+    <div>
+      <div class="painel" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+        <label>De<br><input type="date" id="kx-de"></label>
+        <label>Até<br><input type="date" id="kx-ate"></label>
+        <label>Tipo<br><select id="kx-tipo"><option value="">Todos</option>
+          ${Object.keys(nomes).map(k => `<option value="${k}">${nomes[k]}</option>`).join('')}</select></label>
+        <label>Local<br><select id="kx-local"><option value="">Todos</option>
+          ${locais.map(l => `<option value="${l.id}">${esc(l.nome)}</option>`).join('')}</select></label>
+        <label>Buscar produto<br><input type="text" id="kx-busca" placeholder="nome, ref. ou motivo"></label>
+        <button class="btn-secundario" id="kx-limpar">Limpar</button>
+        <span id="kx-total" style="color:var(--texto-suave)"></span>
+      </div>
+      <div class="painel"><table>
+        <thead><tr><th>Data / hora</th><th>Produto</th><th>Var.</th><th>Tipo</th><th>Local</th>
+          <th class="num">Qtd</th><th>Motivo</th><th>Usuário</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>`);
   const tbody = painel.querySelector('tbody');
-  const nomes = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste', venda: 'Venda', devolucao: 'Devolução', inventario: 'Inventário' };
-  const lista = r.ok ? r.movimentos : [];
-  if (!lista.length) tbody.appendChild(el(`<tr><td colspan="7" class="vazio">Nenhum movimento registrado.</td></tr>`));
-  for (const m of lista) {
-    tbody.appendChild(el(`<tr>
+  const $ = (id) => painel.querySelector(id);
+  let todos = [];
+
+  function desenhar() {
+    const q = $('#kx-busca').value.trim().toLowerCase();
+    const lista = q ? todos.filter(m => `${m.produto} ${m.referencia || ''} ${m.motivo || ''}`.toLowerCase().includes(q)) : todos;
+    $('#kx-total').textContent = `${lista.length} movimento(s)`;
+    if (!lista.length) { tbody.innerHTML = '<tr><td colspan="8" class="vazio">Nenhum movimento encontrado.</td></tr>'; return; }
+    tbody.innerHTML = lista.map(m => `<tr>
       <td>${esc(dataBrH(m.criado_em))}</td>
-      <td>${esc(m.produto)}</td>
+      <td>${esc(m.produto)}${m.referencia ? ` <small style="color:var(--texto-suave)">Ref. ${esc(m.referencia)}</small>` : ''}</td>
       <td>${esc(m.cor)} / ${esc(m.tamanho)}</td>
       <td>${nomes[m.tipo] || esc(m.tipo)}</td>
-      <td class="num" style="color:${m.qtd >= 0 ? 'var(--verde)' : 'var(--vermelho)'};font-weight:700">
-        ${m.qtd > 0 ? '+' : ''}${m.qtd}</td>
+      <td>${esc(m.local || '—')}</td>
+      <td class="num" style="color:${m.qtd >= 0 ? 'var(--verde)' : 'var(--vermelho)'};font-weight:700">${m.qtd > 0 ? '+' : ''}${m.qtd}</td>
       <td>${esc(m.motivo || '—')}</td>
       <td>${esc(m.usuario || '—')}</td>
-    </tr>`));
+    </tr>`).join('');
   }
+  async function carregar() {
+    const r = await api('estoque:kardex', {
+      de: $('#kx-de').value || undefined, ate: $('#kx-ate').value || undefined,
+      tipo: $('#kx-tipo').value || undefined, estoque_id: Number($('#kx-local').value) || undefined,
+    });
+    todos = r.ok ? r.movimentos : [];
+    desenhar();
+  }
+  ['#kx-de', '#kx-ate', '#kx-tipo', '#kx-local'].forEach(id => { $(id).onchange = carregar; });
+  $('#kx-busca').oninput = desenhar;
+  $('#kx-limpar').onclick = () => {
+    ['#kx-de', '#kx-ate', '#kx-tipo', '#kx-local', '#kx-busca'].forEach(id => { $(id).value = ''; });
+    carregar();
+  };
   corpo.appendChild(painel);
+  await carregar();
 }
 
 // ---------- Aba: Reposição ----------

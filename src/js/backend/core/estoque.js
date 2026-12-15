@@ -128,21 +128,30 @@ function movimentar(db, p, quem) {
 }
 
 function kardex(db, p) {
-  const filtroProduto = p.produto_id ? 'AND v.produto_id = ?' : '';
-  const params = p.produto_id ? [p.produto_id] : [];
+  // Historico INTEGRAL: sem limite de linhas. Os filtros so restringem, nunca cortam.
+  p = p || {};
+  const where = ['1=1']; const params = [];
+  if (p.produto_id) { where.push('v.produto_id = ?'); params.push(p.produto_id); }
+  if (p.estoque_id) { where.push('m.estoque_id = ?'); params.push(p.estoque_id); }
+  if (p.tipo) { where.push('m.tipo = ?'); params.push(p.tipo); }
+  const limpa = (s, fim) => { const t = String(s).replace('T', ' ');
+    return t.length <= 10 ? t + (fim ? ' 23:59:59' : ' 00:00:00') : (t.length === 16 ? t + (fim ? ':59' : ':00') : t); };
+  if (p.de) { where.push('m.criado_em >= ?'); params.push(limpa(p.de, false)); }
+  if (p.ate) { where.push('m.criado_em <= ?'); params.push(limpa(p.ate, true)); }
   const linhas = db.prepare(`
-    SELECT m.id, m.tipo, m.qtd, m.custo_unit, m.motivo, m.criado_em,
+    SELECT m.id, m.tipo, m.qtd, m.custo_unit, m.motivo, m.criado_em, m.estoque_id,
+           es.nome AS local,
            v.cor, v.tamanho, v.codigo_barras,
-           pr.nome AS produto, u.nome AS usuario
+           pr.nome AS produto, pr.referencia, u.nome AS usuario
     FROM movimentos_estoque m
     JOIN variacoes v ON v.id = m.variacao_id
     JOIN produtos pr ON pr.id = v.produto_id
     LEFT JOIN usuarios u ON u.id = m.usuario_id
-    WHERE 1=1 ${filtroProduto}
+    LEFT JOIN estoques es ON es.id = m.estoque_id
+    WHERE ${where.join(' AND ')}
     ORDER BY m.id DESC
-    LIMIT ${p.produto_id ? 300 : 100}
   `).all(...params);
-  return { ok: true, movimentos: linhas };
+  return { ok: true, movimentos: linhas, total: linhas.length };
 }
 
 function reposicao(db) {

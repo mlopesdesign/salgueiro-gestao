@@ -3,6 +3,14 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.7',
+    data: '2026-12-15',
+    itens: [
+      '📜 Estoque › Histórico de movimentação: agora mostra TODOS os movimentos do estoque, sem limite de linhas (antes só aparecia o final da lista). Cada linha traz data e hora, produto, cor/tamanho, tipo, o local do estoque, a quantidade, o motivo e quem fez.',
+      '🔎 Dá para filtrar por período, tipo (entrada, venda, devolução, transferência, ajuste…) e local, e buscar pelo nome do produto. Serve para achar quando e por que o estoque de uma peça mudou.',
+    ],
+  },
+  {
     versao: '3.43.6',
     data: '2026-12-15',
     itens: [
