@@ -1,6 +1,6 @@
 {
   "applicationId": "br.com.mllopes.salgueirogestao",
-  "version": "3.43.10",
+  "version": "3.43.11",
   "defaultMode": "window",
   "documentRoot": "/src/",
   "url": "/",
@@ -20,8 +20,8 @@
       "title": "Salgueiro Gestão",
       "width": 1280,
       "height": 800,
-      "minWidth": 1024,
-      "minHeight": 700,
+      "minWidth": 900,
+      "minHeight": 560,
       "center": true,
       "icon": "/src/img/icon.ico",
       "enableInspector": false,

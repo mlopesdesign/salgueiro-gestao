@@ -1,5 +1,3 @@
-// AUTO-GERADO por tools/gerar-rede-embutida.js — não editar manualmente.
-// Fonte: extensions/rede/servidor-rede.ps1. Gerado em: 2026-11-09
 export const SERVIDOR_REDE_PS1 = `# Salgueiro Gestão V2 — extensão de acesso em rede (multiterminal) — v3.31.0
 # Servidor HTTP em PowerShell puro (nativo do Windows). Encaminha /api para o
 # aplicativo principal via WebSocket do Neutralino; serve as telas aos terminais.
@@ -883,9 +881,15 @@ try {
     } finally { [System.Runtime.InteropServices.Marshal]::FreeHGlobal($rc) }
     LogJanela "area de trabalho: $L,$T,$R,$B"
 
-    # ---- Amarra o tamanho de restauração à área de trabalho inteira ----
+    # ---- Tamanho de restauracao PROPORCIONAL a area de trabalho ----
+    # Botao do meio = janela media, centralizada: no maximo 1280x800 e nunca mais
+    # que 92% da area livre do monitor (serve de 1366x768 a 4K). Maximizar continua
+    # ocupando so a area de trabalho (nao cobre a barra de tarefas).
     # WINDOWPLACEMENT = 11 inteiros (44 bytes):
     #  0 length | 4 flags | 8 showCmd | 12,16 ptMin | 20,24 ptMax | 28..40 rcNormal
+    $aw = $R - $L; $ah = $B - $T
+    $nw = [Math]::Min(1280, [int]($aw * 0.92)); $nh = [Math]::Min(800, [int]($ah * 0.92))
+    $nl = $L + [int](($aw - $nw) / 2); $nt = $T + [int](($ah - $nh) / 2)
     $wp = [System.Runtime.InteropServices.Marshal]::AllocHGlobal(44)
     try {
       [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 0, 44)
@@ -895,27 +899,22 @@ try {
         LogJanela ("placement ANTES: showCmd=$antesShow rcNormal=" + ($an -join ','))
 
         [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 8,  $SW_SHOWMAXIMIZED)
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 28, $L)   # left
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 32, $T)   # top
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 36, $R)   # right
-        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 40, $B)   # bottom
+        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 28, $nl)
+        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 32, $nt)
+        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 36, $nl + $nw)
+        [System.Runtime.InteropServices.Marshal]::WriteInt32($wp, 40, $nt + $nh)
         $okwp = $U32::SetWindowPlacement($hwnd, $wp)
-        LogJanela ("placement DEPOIS: rcNormal=$L,$T,$R,$B aplicado=$okwp")
+        LogJanela ("placement DEPOIS: rcNormal=$nl,$nt," + ($nl+$nw) + "," + ($nt+$nh) + " aplicado=$okwp")
       } else { LogJanela "GetWindowPlacement falhou" }
     } finally { [System.Runtime.InteropServices.Marshal]::FreeHGlobal($wp) }
 
-    # ---- Remove o botão do meio ----
+    # ---- Botao do meio (maximizar/restaurar) fica HABILITADO ----
     $estilo = $U32::GetWindowLongW($hwnd, $GWL_STYLE)
-    LogJanela ("estilo ANTES = 0x{0:X8}" -f $estilo)
-    if ($estilo -band $WS_MAXIMIZEBOX) {
-      $novo = $estilo -band (-bnot $WS_MAXIMIZEBOX)
-      [void]$U32::SetWindowLongW($hwnd, $GWL_STYLE, $novo)
+    if (-not ($estilo -band $WS_MAXIMIZEBOX)) {
+      [void]$U32::SetWindowLongW($hwnd, $GWL_STYLE, ($estilo -bor $WS_MAXIMIZEBOX))
       [void]$U32::SetWindowPos($hwnd, [IntPtr]::Zero, 0, 0, 0, 0, $SWP_REDESENHAR)
-      $conf = $U32::GetWindowLongW($hwnd, $GWL_STYLE)
-      LogJanela ("estilo DEPOIS = 0x{0:X8} | botao removido = {1}" -f $conf, (($conf -band $WS_MAXIMIZEBOX) -eq 0))
-    } else {
-      LogJanela "WS_MAXIMIZEBOX ja estava ausente"
     }
+    LogJanela ("estilo = 0x{0:X8} | botao do meio ativo = {1}" -f ($U32::GetWindowLongW($hwnd, $GWL_STYLE)), (($U32::GetWindowLongW($hwnd, $GWL_STYLE) -band $WS_MAXIMIZEBOX) -ne 0))
   }
 } catch {
   LogJanela ("EXCECAO: " + $_.Exception.Message)

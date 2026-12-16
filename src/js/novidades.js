@@ -3,6 +3,17 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.11',
+    data: '2026-12-15',
+    titulo: 'Janela se ajusta a qualquer tela',
+    itens: [
+      '🖥️ O botão do meio da janela voltou: alterna entre tela cheia e uma janela média, sempre centralizada.',
+      '📐 Tela cheia agora respeita a barra de tarefas do Windows — o botão Sair no canto fica sempre visível.',
+      '💻 Funciona em qualquer resolução, inclusive notebooks de 1366×768: o tamanho é calculado pela área livre do monitor.',
+      '↕️ O menu lateral rola sem barra à vista em telas baixas.',
+    ],
+  },
+  {
     versao: '3.43.10',
     data: '2026-12-15',
     titulo: 'Vendas e trocas: novos totais no Relatório de Evento',

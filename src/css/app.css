@@ -67,6 +67,16 @@ input, select, textarea, button { font: inherit; }
 /* Rola, mas sem a barra à vista (o menu ficou mais longo e a barra polui) */
 .menu { flex: 1; padding: 10px 0; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
 .menu::-webkit-scrollbar { width: 0; height: 0; }
+/* Janela baixa (ex.: 1366x768): rodape com o Sair nunca some e o menu rola no meio */
+.sidebar { min-height: 0; }
+.sidebar .logo, .sidebar .rodape { flex-shrink: 0; }
+.menu { min-height: 0; }
+@media (max-height: 760px) {
+  .sidebar .logo { padding: 12px 18px 10px; }
+  .menu { padding: 4px 0; }
+  .menu a { padding: 8px 18px; }
+  .sidebar .rodape { padding: 8px 18px; }
+}
 .menu a {
   display: flex; align-items: center; gap: 10px; padding: 11px 18px;
   color: #EBD9C3; text-decoration: none; font-size: 14px; cursor: pointer;
