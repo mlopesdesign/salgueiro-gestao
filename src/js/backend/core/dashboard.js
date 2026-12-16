@@ -21,7 +21,8 @@ function resumo(db, usuario, terminal) {
       ${NAO_TROCA('vendas')}
   `).get();
   // Saldo das trocas de hoje (pago a mais − troco devolvido). Linha própria.
-  const hojeTroca = { total: trocasDoPeriodo(db, (x) => `date(${x}.criado_em)=date('now','localtime')`).saldo };
+  const hojeTrocaObj = trocasDoPeriodo(db, (x) => `date(${x}.criado_em)=date('now','localtime')`);
+  const hojeTroca = { total: hojeTrocaObj.saldo };
   // Devoluções de hoje — só de vendas ainda concluídas (canceladas não contam)
   const hojeDevol = db.prepare(`
     SELECT COALESCE(SUM(d.valor_devolvido),0) v FROM devolucoes d
@@ -32,12 +33,18 @@ function resumo(db, usuario, terminal) {
   // VENDA É VENDA, TROCA É TROCA. `total` é só venda. A diferença da troca vai
   // em `trocas`, campo próprio, e aparece em linha separada no painel — nunca
   // somada ao número de vendas.
+  // v3.43.12 (pedido do Marcio 16/12): o CARD soma a troca ao total — diferença
+  // paga a mais SOBE o total; troco devolvido em dinheiro/estorno DESCE o total e
+  // entra em `devolvido`. `bruto`/`vendas` seguem só vendas: ticket e lucro usam isso.
   const hoje = {
     qtd: hojeRaw.qtd,
-    total: arred(hojeRaw.total),
+    total: arred(hojeRaw.total + hojeTrocaObj.saldo),
+    vendas: arred(hojeRaw.total),
+    trocas_pos: arred(hojeTrocaObj.recebido),
+    trocas_neg: arred(hojeTrocaObj.devolvido),
     frete: freteDoPeriodo(db, (x) => `date(${x}.criado_em)=date('now','localtime')`).valor,
     trocas: arred(hojeTroca.total),
-    devolvido: arred(hojeDevol.v),
+    devolvido: arred(hojeDevol.v + hojeTrocaObj.devolvido),
     ticket: hojeRaw.qtd > 0 ? arred(hojeRaw.total / hojeRaw.qtd) : 0
   };
 
@@ -47,7 +54,8 @@ function resumo(db, usuario, terminal) {
     FROM vendas WHERE status='concluida' AND date(criado_em) BETWEEN ? AND ?
       ${NAO_TROCA('vendas')}
   `).get(mesIni, hojeStr);
-  const mesTroca = { total: trocasDoPeriodo(db, (x) => `date(${x}.criado_em) BETWEEN ? AND ?`, [mesIni, hojeStr]).saldo };
+  const mesTrocaObj = trocasDoPeriodo(db, (x) => `date(${x}.criado_em) BETWEEN ? AND ?`, [mesIni, hojeStr]);
+  const mesTroca = { total: mesTrocaObj.saldo };
   // Devoluções do mês — só de vendas ainda concluídas (canceladas não contam)
   const mesDevol = db.prepare(`
     SELECT COALESCE(SUM(d.valor_devolvido),0) v,
@@ -61,7 +69,8 @@ function resumo(db, usuario, terminal) {
       AND COALESCE(d.tipo,'') <> 'troca'
   `).get(mesIni, hojeStr);
   // mes.total = bruto; mes.devolvido é exibido separado no frontend
-  const mes = { qtd: mesRaw.qtd, total: arred(mesRaw.total), trocas: arred(mesTroca.total), devolvido: arred(mesDevol.v) };
+  // v3.43.12: total do card = vendas + saldo das trocas; devolvido inclui o troco devolvido na troca.
+  const mes = { qtd: mesRaw.qtd, total: arred(mesRaw.total + mesTrocaObj.saldo), trocas: arred(mesTroca.total), trocas_pos: arred(mesTrocaObj.recebido), trocas_neg: arred(mesTrocaObj.devolvido), devolvido: arred(mesDevol.v + mesTrocaObj.devolvido) };
   // CMV — custo das peças VENDIDAS. A troca fica de fora aqui e é calculada
   // logo abaixo, senão acontece o que o Marcio pegou em 25/09/2026: a receita
   // da troca saiu de "vendas" (certo) mas o custo da peça que saiu continuou
@@ -241,7 +250,7 @@ function resumo(db, usuario, terminal) {
   const verFin = pode(usuario, 'dashboard.financeiro');
   const verFinanceiro = pode(usuario, 'financeiro.ver');
   const mesOut = verFin
-    ? { qtd: mes.qtd, total: mes.total, frete: freteMes, trocas: mes.trocas, lucro_trocas: lucroTroca, devolvido: mes.devolvido, custo: custoLiq, lucro_bruto: lucroBruto, margem }
+    ? { qtd: mes.qtd, total: mes.total, frete: freteMes, trocas: mes.trocas, trocas_pos: mes.trocas_pos, trocas_neg: mes.trocas_neg, lucro_trocas: lucroTroca, devolvido: mes.devolvido, custo: custoLiq, lucro_bruto: lucroBruto, margem }
     : { qtd: mes.qtd, total: null, trocas: null, lucro_trocas: null, devolvido: null, custo: null, lucro_bruto: null, margem: null };
 
   // top_produtos: sem receita para quem não tem permissão financeira
@@ -254,7 +263,7 @@ function resumo(db, usuario, terminal) {
 
   return {
     ok: true,
-    hoje: { qtd: hoje.qtd, total: verFin ? hoje.total : null, frete: verFin ? hoje.frete : null, trocas: verFin ? hoje.trocas : null,
+    hoje: { qtd: hoje.qtd, total: verFin ? hoje.total : null, frete: verFin ? hoje.frete : null, trocas: verFin ? hoje.trocas : null, trocas_pos: verFin ? hoje.trocas_pos : null, trocas_neg: verFin ? hoje.trocas_neg : null,
             devolvido: verFin ? hoje.devolvido : null, ticket: verFin ? hoje.ticket : null },
     mes: mesOut,
     serie: serieOut,

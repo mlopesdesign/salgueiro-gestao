@@ -3,6 +3,17 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.12',
+    data: '2026-12-16',
+    titulo: 'Troca entra no total do painel',
+    itens: [
+      '🔁 No painel inicial, a diferença paga a mais numa troca agora SOMA no total de hoje e do mês.',
+      '↩ Quando a loja devolve troco em dinheiro ou estorno numa troca, o valor entra em devoluções e DIMINUI o total.',
+      '🎫 Troco que vira vale-troca não conta como devolução, porque nenhum dinheiro saiu do caixa.',
+      '🧾 O número de vendas e o ticket médio continuam contando só vendas — troca não é venda.'
+    ]
+  },
+  {
     versao: '3.43.11',
     data: '2026-12-15',
     titulo: 'Janela se ajusta a qualquer tela',

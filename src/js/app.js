@@ -213,7 +213,7 @@ function _avisoCaixaAberto(caixa) {
 const $app = document.getElementById('app');
 let usuario = null;
 let categoriasCache = [];
-let APP_VERSION = '3.43.11'; // fallback; valor real vem de NL_APPVERSION via api('app:versao')
+let APP_VERSION = '3.43.12'; // fallback; valor real vem de NL_APPVERSION via api('app:versao')
 
 // API dupla: no aplicativo usa IPC (preload); num terminal em rede (navegador),
 // conversa com o servidor do computador principal via HTTP com token de sessão.
@@ -1232,7 +1232,7 @@ async function viewDashboard(alvo) {
         <div class="valor">${verFin ? moeda(d.hoje.total) : d.hoje.qtd + (d.hoje.qtd === 1 ? ' venda' : ' vendas')}</div>
         <div class="card-rodape">${d.hoje.qtd} venda(s)${verFin ? ' · ticket ' + moeda(d.hoje.ticket) : ''}</div>
         ${verFin && d.hoje.frete > 0 ? `<div class="card-rodape" style="font-size:11px">🚚 sendo ${moeda(d.hoje.frete)} de frete</div>` : ''}
-        ${verFin && d.hoje.trocas > 0 ? `<div class="card-rodape" style="font-size:11px">🔁 diferença de trocas: ${moeda(d.hoje.trocas)}</div>` : ''}
+        ${verFin && (d.hoje.trocas_pos > 0 || d.hoje.trocas_neg > 0) ? `<div class="card-rodape" style="font-size:11px">🔁 trocas no total: ${d.hoje.trocas < 0 ? '−' : '+'}${moeda(Math.abs(d.hoje.trocas))}</div>` : ''}
         ${verFin && d.hoje.devolvido > 0 ? `<div class="card-rodape" style="color:var(--dourado,#e6a817);font-size:11px">↩ devoluções: ${moeda(d.hoje.devolvido)}</div>` : ''}
       </div>
       <div class="card">
@@ -1240,7 +1240,7 @@ async function viewDashboard(alvo) {
         <div class="valor">${verFin ? moeda(d.mes.total) : d.mes.qtd + (d.mes.qtd === 1 ? ' venda' : ' vendas')}</div>
         <div class="card-rodape">${d.mes.qtd} venda(s) concluída(s)</div>
         ${verFin && d.mes.frete > 0 ? `<div class="card-rodape" style="font-size:11px">🚚 sendo ${moeda(d.mes.frete)} de frete (fora do lucro)</div>` : ''}
-        ${verFin && d.mes.trocas > 0 ? `<div class="card-rodape" style="font-size:11px">🔁 diferença de trocas: ${moeda(d.mes.trocas)}</div>` : ''}
+        ${verFin && (d.mes.trocas_pos > 0 || d.mes.trocas_neg > 0) ? `<div class="card-rodape" style="font-size:11px">🔁 trocas no total: ${d.mes.trocas < 0 ? '−' : '+'}${moeda(Math.abs(d.mes.trocas))}</div>` : ''}
         ${verFin && d.mes.devolvido > 0 ? `<div class="card-rodape" style="color:var(--dourado,#e6a817);font-size:11px">↩ devoluções: ${moeda(d.mes.devolvido)}</div>` : ''}
       </div>
       ${verFin ? `
