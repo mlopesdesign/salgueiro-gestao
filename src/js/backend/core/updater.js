@@ -4,11 +4,10 @@
 /* global NL_APPVERSION */
 
 const GITHUB_OWNER = 'mlopesdesign';
-// v3.37.0 — o repositório do CÓDIGO ficou privado (05/11/2026). As
-// atualizações saem de um repositório PÚBLICO só com os arquivos da release
-// (sem código). O antigo fica de reserva, caso volte a ser público.
+// v3.43.14 — as atualizações saem de um repositório PÚBLICO só com os arquivos da release
+// (salgueiro-gestao-releases, sem código). O repositório antigo fica de reserva.
 const CANAIS = [
-  `https://api.github.com/repos/${GITHUB_OWNER}/salgueiro-gestao-atualizacoes/releases/latest`,
+  `https://api.github.com/repos/${GITHUB_OWNER}/salgueiro-gestao-releases/releases/latest`,
   `https://api.github.com/repos/${GITHUB_OWNER}/salgueiro-gestao/releases/latest`,
 ];
 

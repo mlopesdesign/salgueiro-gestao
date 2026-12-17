@@ -3,6 +3,14 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.14',
+    data: '2026-12-17',
+    titulo: 'Atualizações em repositório próprio',
+    itens: [
+      '🔄 O app passa a buscar atualizações em um repositório próprio de distribuição. Nada muda no uso.'
+    ]
+  },
+  {
     versao: '3.43.13',
     data: '2026-12-17',
     titulo: 'Relatório de Evento: os totais passam a bater',
