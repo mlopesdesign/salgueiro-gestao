@@ -3,6 +3,16 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.13',
+    data: '2026-12-17',
+    titulo: 'Relatório de Evento: os totais passam a bater',
+    itens: [
+      '📊 O card “Faturamento bruto” agora se chama “Faturamento do período”.',
+      '🔁 O card “Vendas e trocas” agora é exatamente o Faturamento do período mais a diferença das trocas. Antes ele misturava o repasse ao fornecedor e a conta não fechava.',
+      '🧮 As peças de consignado que entram e saem numa troca contam pelo valor de venda, não pelo repasse.'
+    ]
+  },
+  {
     versao: '3.43.12',
     data: '2026-12-16',
     titulo: 'Troca entra no total do painel',

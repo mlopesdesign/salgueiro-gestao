@@ -906,7 +906,7 @@ const rotas = {
         { Indicador: 'Período', Valor: `${r.inicio} até ${r.fim}` },
         { Indicador: 'Vendas', Valor: q.vendas },
         { Indicador: 'Peças', Valor: q.pecas },
-        { Indicador: 'Faturamento bruto', Valor: a2(q.bruto) },
+        { Indicador: 'Faturamento do período', Valor: a2(q.bruto) },
         { Indicador: 'Devoluções', Valor: a2(q.devolucoes) },
         { Indicador: 'Faturamento líquido', Valor: a2(q.liquido) },
         { Indicador: 'Ticket médio', Valor: a2(q.ticket) },
@@ -925,7 +925,7 @@ const rotas = {
         { Indicador: '(–) Descontos no fechamento', Valor: a2((q.conciliacao || {}).descontos || 0) },
         { Indicador: '(+) Frete cobrado', Valor: a2((q.conciliacao || {}).frete || 0) },
         { Indicador: '(+) Taxa em vendas a preço de custo', Valor: a2((q.conciliacao || {}).acrescimos || 0) },
-        { Indicador: '= Faturamento bruto', Valor: a2(q.bruto) }
+        { Indicador: '= Faturamento do período', Valor: a2(q.bruto) }
       ], [30, 26]);
     }
     if (s.vendas !== false) {
@@ -983,7 +983,7 @@ const rotas = {
     if ((r.por_loja || []).length > 1) {
       // Várias lojas somadas (v3.43.0): quanto cada loja contribuiu
       add('Total por loja', r.por_loja.map(x => ({
-        'Loja': x.loja, 'Vendas': x.vendas, 'Peças': x.pecas, 'Faturamento bruto': a2(x.bruto)
+        'Loja': x.loja, 'Vendas': x.vendas, 'Peças': x.pecas, 'Faturamento do período': a2(x.bruto)
       })), [26, 10, 10, 20]);
     }
     if (r.loja_id) {

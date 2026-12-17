@@ -351,7 +351,7 @@ async function abaEvento(corpo, opcoes) {
       topH += `<div class="cards">
         <div class="card"><div class="rotulo">Vendas</div><div class="valor">${t.vendas}</div></div>
         <div class="card"><div class="rotulo">Peças vendidas</div><div class="valor">${t.pecas}</div></div>
-        <div class="card"><div class="rotulo">Faturamento bruto</div><div class="valor">${moeda(t.bruto)}</div></div>
+        <div class="card"><div class="rotulo">Faturamento do per&iacute;odo</div><div class="valor">${moeda(t.bruto)}</div></div>
         ${(t.trocas || {}).qtd ? `<div class="card ev-card-troca"><div class="rotulo">Trocas</div>
           <div class="valor">${t.trocas.saldo < 0 ? '−' : ''}${moeda(Math.abs(t.trocas.saldo))}</div>
           ${_subCard ? `<div class="ev-card-sub">${t.trocas.qtd} troca(s) · não é venda · crédito ${moeda(t.trocas.credito)}</div>` : ''}</div>` : ''}
@@ -396,7 +396,7 @@ async function abaEvento(corpo, opcoes) {
           <div class="barra"><b>🏬 Soma das lojas selecionadas</b>
             <span class="ev-dica">todos os números abaixo já são a soma de ${_pl.length} lojas</span></div>
           <table><thead><tr><th>Loja</th><th class="num">Vendas</th><th class="num">Peças</th>
-            <th class="num">Faturamento bruto</th></tr></thead><tbody>${
+            <th class="num">Faturamento do per&iacute;odo</th></tr></thead><tbody>${
           _pl.map(x => `<tr><td>${esc(x.loja)}</td><td class="num">${x.vendas}</td>
             <td class="num">${x.pecas}</td><td class="num">${moeda(x.bruto)}</td></tr>`).join('')
           }<tr><td><b>Total</b></td><td class="num"><b>${_som('vendas')}</b></td>
@@ -426,7 +426,7 @@ async function abaEvento(corpo, opcoes) {
         <div class="barra"><b>${r.loja ? `Fechamento — ${esc(r.loja)}` : 'Fechamento do evento'}</b>
           <span class="ev-dica">${_dtBr(r.inicio)} até ${_dtBr(r.fim)}</span></div>
         <table class="ev-tot"><tbody>
-          <tr><td>Faturamento bruto</td><td class="num">${moeda(t.bruto)}</td></tr>
+          <tr><td>Faturamento do per&iacute;odo</td><td class="num">${moeda(t.bruto)}</td></tr>
           <tr class="ev-neg"><td>(–) Devoluções${t.devolucoes ? '' : '<small style="display:block;opacity:.75">nenhuma peça foi devolvida neste período</small>'}</td>
             <td class="num">${moeda(t.devolucoes)}</td></tr>
           <tr><td>Faturamento líquido${t.devolucoes ? '' : '<small style="display:block;opacity:.75">igual ao bruto porque não houve devolução</small>'}</td>
@@ -853,7 +853,7 @@ async function abaEvento(corpo, opcoes) {
               h += linha('(+) Taxa da maquininha em vendas a preço de custo', moeda(c.acrescimos),
                 'somada ao custo para a loja não ficar no prejuízo');
             }
-            h += `<tr class="ev-final ev-conc-fim"><td colspan="7"><b>= Faturamento bruto</b>
+            h += `<tr class="ev-final ev-conc-fim"><td colspan="7"><b>= Faturamento do per&iacute;odo</b>
                     <small style="display:block;color:var(--texto-suave);font-size:11px;margin-top:1px">
                       o mesmo valor do cartão no topo deste relatório</small></td>
                   <td class="num"><b>${moeda(c.bruto)}</b></td></tr>`;

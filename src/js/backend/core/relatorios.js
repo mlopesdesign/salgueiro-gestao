@@ -1293,10 +1293,10 @@ function relatorioEvento(db, p) {
       trocas: trocasResumo,
       // Vendas e trocas (fase 1): soma das vendas com o efeito das trocas.
       // Salgueiro + trocas = vendas próprias + diferença paga pela cliente.
-      // Consignados + trocas = vendas de consignados + efeito no repasse das trocas.
+      // Consignados + trocas = vendas de consignados + VALOR das pecas consignadas que entraram/sairam nas trocas (nunca o repasse). Salgueiro + trocas = o resto do saldo. Total = faturamento do periodo + saldo das trocas.
       vendas_trocas: (() => {
-        const consigEf = arred(consigTrocasLista.reduce((s, m) => s + (m.tipo === 'saiu' ? m.repasse : -m.repasse), 0));
-        const salgueiro = arred(origem.proprio.total + trocasResumo.saldo);
+        const consigEf = arred(consigTrocasLista.reduce((s, m) => s + (m.tipo === 'saiu' ? m.valor : -m.valor), 0));
+        const salgueiro = arred(origem.proprio.total + trocasResumo.saldo - consigEf);
         const consignado = arred(origem.consignado.total + consigEf);
         return { salgueiro, consignado, total: arred(salgueiro + consignado), consig_efeito: consigEf };
       })(),
