@@ -69,3 +69,14 @@ _ponte-terminal/
 
 # Banco real do cliente copiado para auditoria — nunca vai ao Git
 PROVAS/
+
+# Arquivos internos de trabalho (nao publicar)
+/AGENTS.md
+/CLAUDE.md
+/ESTADO.MD
+/REGISTRO_ACOES.md
+/REGRAS-CRITICAS.md
+/docs/AGENTS-BASE-PROJETO-NOVO.md
+/docs/PADRAO-ML-LOPES-DESIGN.md
+/docs/PLANO-15-DIAS.md
+/src/dados-iniciais.db
