@@ -762,7 +762,7 @@ function relatorioEvento(db, p) {
     pecas: 0, venda: 0, custo: 0, comissao: 0, parte_loja: 0, pendente: 0,
     desconto: 0, recebido: 0, comissao_ajustada: 0,
     cortesia_pecas: 0, cortesia_custo: 0, cortesia_repasse: 0,
-    trocas_mais: 0, trocas_menos: 0 });
+    trocas_mais: 0, trocas_menos: 0, trocas_venda: 0, trocas_custo: 0 });
   for (const cg of consig) {
     const v = mapa.get(cg.venda_id);
     cg.valor_venda = arred(cg.valor_venda); cg.valor_fornecedor = arred(cg.valor_fornecedor);
@@ -836,6 +836,9 @@ function relatorioEvento(db, p) {
     const g = porFornecedor.get(m.fornecedor_id) || _novoForn(m.fornecedor_id, m.fornecedor);
     if (m.tipo === 'saiu') g.trocas_mais = arred(g.trocas_mais + m.repasse);
     else g.trocas_menos = arred(g.trocas_menos + m.repasse);
+    const _sg = m.tipo === 'saiu' ? 1 : -1;
+    g.trocas_venda = arred(g.trocas_venda + _sg * m.valor);
+    g.trocas_custo = arred(g.trocas_custo + _sg * m.custo);
     if (m.pendente) g.pendente = arred(g.pendente + (m.tipo === 'saiu' ? m.repasse : -m.repasse));
     porFornecedor.set(m.fornecedor_id, g);
   }
@@ -853,8 +856,15 @@ function relatorioEvento(db, p) {
     // Diferença informativa entre o repasse gravado e o calculado sobre recebido.
     g.dif_desconto = arred(g.comissao - g.repasse_vendas - g.cortesia_repasse);
     // O que sobra para a loja: recebido − repasse das vendas − custo das cortesias
-    // (a cortesia é a loja quem dá). O saldo das trocas fica no bloco das trocas.
-    g.loja_real = arred(g.recebido - g.repasse_vendas - g.cortesia_repasse);
+    // (a cortesia é a loja quem dá).
+    // Desde a v3.43.16 as trocas entram em TODAS as colunas da linha (recebido,
+    // custo, fatia do lucro e sobra), não só no repasse: a linha fecha sozinha
+    // (custo + fatia + cortesia = repasse; recebido − repasse = sobra) e o
+    // recebido bate com o cartão "Vendas de consignados + trocas".
+    g.recebido_final = arred(g.recebido + g.trocas_venda);
+    g.custo_final = arred(g.custo + g.trocas_custo);
+    g.lucro_final = arred(g.lucro_fornecedor + g.trocas_saldo - g.trocas_custo);
+    g.loja_real = arred(g.recebido_final - g.comissao_ajustada);
   }
 
   // Agregados auxiliares

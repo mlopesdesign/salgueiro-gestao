@@ -3,6 +3,15 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.16',
+    data: '2026-12-22',
+    titulo: 'Comissão de consignados já com as trocas dentro',
+    itens: [
+      '🤝 Na tabela de comissão, o recebido, o repasse e a sobra da loja já saem com as trocas descontadas. A conta fecha na própria linha, e há uma linha de total.',
+      '🔁 "Consignados nas trocas" ficou só como lista de conferência: cada peça, com um total no fim.'
+    ]
+  },
+  {
     versao: '3.43.15',
     data: '2026-12-22',
     titulo: 'Relat\u00f3rio de consignados: a diferen\u00e7a das trocas aparece sempre',
