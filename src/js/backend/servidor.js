@@ -2183,24 +2183,37 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
   }
   const grupos = [...map.values()];
 
-  // Totais gerais
-  const totQtd   = grupos.reduce((s,g) => s + g.qtd, 0);
-  const totVenda  = grupos.reduce((s,g) => arred(s + g.venda), 0);
-  const totRecebido = grupos.reduce((s,g) => arred(s + g.recebido), 0);
-  const totDesconto = grupos.reduce((s,g) => arred(s + g.desconto), 0);
-  const totCusto  = grupos.reduce((s,g) => arred(s + g.custo), 0);
-  const totComissao = grupos.reduce((s,g) => arred(s + g.comissao), 0);
-  // Trocas do período (v3.42.0): saiu soma, voltou abate.
-  const trocas = periodo.trocas || [];
-  const trocasMais  = trocas.filter(m => m.tipo === 'saiu').reduce((s,m) => arred(s + m.repasse), 0);
-  const trocasMenos = trocas.filter(m => m.tipo === 'voltou').reduce((s,m) => arred(s + m.repasse), 0);
-  const totCortesia = grupos.filter(g => g.cortesia).reduce((s,g) => arred(s + g.comissao), 0);
-  const totPendente = arred(grupos.reduce((s,g) => arred(s + g.pendente), 0) + trocasMais - trocasMenos);
-  const totRepassar = arred(totComissao + trocasMais - trocasMenos);
-  // Sobra da loja = recebido − repasse (mesmo critério do relatório: loja_real).
-  const totLoja   = arred(totRecebido - totComissao);
-  const custoCortesia = grupos.filter(g => g.cortesia).reduce((s,g) => arred(s + g.custo), 0);
-  const totLucroForn = arred((totComissao - totCortesia) - (totCusto - custoCortesia));
+  // Totais gerais — MESMA conta da tabela de comissão na tela (core/relatorios.js,
+  // v3.43.16): as trocas entram em todas as colunas e a cortesia fica à parte.
+  const soma = (l, f) => l.reduce((s, x) => arred(s + f(x)), 0);
+  const vendidos  = grupos.filter(g => !g.cortesia);
+  const trocas    = periodo.trocas || [];
+  const sg        = m => (m.tipo === 'saiu' ? 1 : -1);
+  const sinal     = v => Math.abs(v || 0) < 0.005 ? '—' : (v < 0 ? '−' : '+') + moeda(Math.abs(v));
+  const totPecas    = soma(vendidos, g => g.qtd);
+  const totQtd      = totPecas + soma(trocas, m => sg(m) * m.qtd);
+  const totVenda    = soma(vendidos, g => g.venda);
+  const totDesconto = soma(vendidos, g => g.desconto);
+  const trocasVenda = soma(trocas, m => sg(m) * m.valor);
+  const trocasRep   = soma(trocas, m => sg(m) * m.repasse);
+  const totRecebido = arred(soma(grupos, g => g.recebido) + trocasVenda);
+  const totCusto    = arred(soma(vendidos, g => g.custo) + soma(trocas, m => sg(m) * m.custo));
+  const totCortesia = soma(grupos.filter(g => g.cortesia), g => g.comissao);
+  const totRepassar = arred(soma(grupos, g => g.comissao) + trocasRep);
+  const totPendente = arred(soma(grupos, g => g.pendente) + trocasRep);
+  const totLucroForn = arred(totRepassar - totCortesia - totCusto);
+  const totLoja     = arred(totRecebido - totRepassar);
+
+  const linhasTrocas = trocas.map(m => `<tr>
+      <td>${esc2(m.produto)} <i style="color:#8B2635">— ${m.tipo === 'saiu' ? 'saiu' : 'voltou'} na troca de ${esc2(dataBr(m.data))}${m.venda_origem_em ? ` (vendida em ${esc2(dataBr(m.venda_origem_em))})` : ''}</i></td>
+      <td class="num">${sg(m) < 0 ? '−' : '+'}${m.qtd}</td>
+      <td class="num">—</td><td class="num">troca</td>
+      <td class="num">${sinal(sg(m) * m.valor)}</td>
+      <td class="num">${sinal(sg(m) * m.custo)}</td>
+      <td class="num">—</td>
+      <td class="num">${sinal(sg(m) * (m.repasse - m.custo))}</td>
+      <td class="num"><b>${sinal(sg(m) * m.repasse)}</b></td>
+    </tr>`).join('');
 
   const linhasItens = grupos.map(g => {
     const pctLabel = g.pcts.size === 1 ? `${[...g.pcts][0]}%` : 'variado';
@@ -2208,10 +2221,10 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
     const lucroG = g.cortesia ? 0 : arred(g.comissao - g.custo);
     if (g.cortesia) return `<tr>
       <td>${esc2(descricao)} <i style="color:#8B2635">— cortesia (brinde): repasse do custo</i></td>
-      <td class="num">${g.qtd}</td>
+      <td class="num">brinde: ${g.qtd}</td>
       <td class="num">—</td><td class="num">cortesia</td>
-      <td class="num">${moeda(g.recebido)}</td>
-      <td class="num">${moeda(g.custo)}</td>
+      <td class="num">${g.recebido > 0.005 ? moeda(g.recebido) : '—'}</td>
+      <td class="num">—</td>
       <td class="num">—</td><td class="num">—</td>
       <td class="num"><b>${moeda(g.comissao)}</b></td>
     </tr>`;
@@ -2235,7 +2248,7 @@ function gerarHtmlReciboConsignado(itens, cfg, periodo) {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-@page{size:A4;margin:15mm 18mm}
+@page{size:A4;margin:13mm 12mm}
 body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;background:#fff}
 .cab{display:flex;align-items:flex-start;justify-content:space-between;border-bottom:3px solid #8B2635;padding-bottom:8mm;margin-bottom:7mm}
 .cab-logo{max-height:18mm;max-width:48mm;object-fit:contain;margin-bottom:2mm;display:block}
@@ -2250,12 +2263,13 @@ body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;background
 .bloco-forn .per{font-size:11px;color:#777;margin-top:2mm}
 h2{font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #e0e0e0;padding-bottom:2mm;margin-bottom:3mm;margin-top:6mm}
 table{width:100%;border-collapse:collapse;margin-bottom:5mm;font-size:11px}
-thead th{background:#8B2635;color:#fff;padding:2.5mm 3mm;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.03em}
+thead th{background:#8B2635;color:#fff;padding:2.5mm 1.8mm;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
 thead th.num{text-align:right}
 tbody tr:nth-child(even){background:#faf8f8}
-tbody td{padding:2mm 3mm;border-bottom:1px solid #eee;vertical-align:middle}
-tbody td.num{text-align:right}
-.tr-total td{background:#f2e8e8;font-weight:700;border-top:2px solid #8B2635;padding:3mm}
+tbody td{padding:2mm 1.8mm;border-bottom:1px solid #eee;vertical-align:middle}
+tbody td.num{text-align:right;white-space:nowrap}
+tr,.sit,.ass,.obs,.res{page-break-inside:avoid}
+.tr-total td{background:#f2e8e8;font-weight:700;border-top:2px solid #8B2635;padding:3mm 1.8mm}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-bottom:6mm}
 .res-linha{display:flex;justify-content:space-between;align-items:center;padding:2mm 0;border-bottom:1px solid #eee;font-size:11px;gap:4mm}
 .res-linha.dest{font-weight:700;font-size:13px;color:#8B2635;border-top:2px solid #8B2635;border-bottom:2px solid #8B2635;padding:3mm 0;margin-top:1mm}
@@ -2263,8 +2277,8 @@ tbody td.num{text-align:right}
 .obs{background:#fffbe6;border:1px solid #f0c040;border-radius:4px;padding:3mm 4mm;font-size:10px;color:#856404;margin-bottom:5mm;line-height:1.5}
 .sit{margin-bottom:7mm}
 .sit .rot{font-size:10px;color:#888;margin-bottom:2mm}
-.ass{display:grid;grid-template-columns:1fr 1fr;gap:18mm;margin-top:14mm}
-.ass-box .linha{border-top:1px solid #bbb;padding-top:2mm;margin-top:16mm;text-align:center}
+.ass{display:grid;grid-template-columns:1fr 1fr;gap:18mm;margin-top:4mm}
+.ass-box .linha{border-top:1px solid #bbb;padding-top:2mm;margin-top:14mm;text-align:center}
 .ass-box .nome{font-size:11px;font-weight:700;color:#333}
 .ass-box .papel{font-size:10px;color:#888}
 .ass-box .data{font-size:10px;color:#bbb;margin-top:2mm}
@@ -2290,7 +2304,7 @@ tbody td.num{text-align:right}
   <div class="per">Apuração: <b>${esc2(periodoTexto)}</b></div>
 </div>
 
-<h2>Produtos vendidos no período</h2>
+<h2>${trocas.length ? 'Vendas e trocas do período' : 'Produtos vendidos no período'}</h2>
 <table>
   <thead><tr>
     <th>Produto / Variação</th>
@@ -2304,7 +2318,7 @@ tbody td.num{text-align:right}
     <th class="num">= Repasse</th>
   </tr></thead>
   <tbody>
-    ${linhasItens}
+    ${linhasItens}${linhasTrocas}
     <tr class="tr-total">
       <td><b>TOTAL</b></td>
       <td class="num"><b>${totQtd}</b></td>
@@ -2314,41 +2328,24 @@ tbody td.num{text-align:right}
       <td class="num"><b>${moeda(totCusto)}</b></td>
       <td class="num">—</td>
       <td class="num"><b>${moeda(totLucroForn)}</b></td>
-      <td class="num"><b>${moeda(totComissao)}</b></td>
+      <td class="num"><b>${moeda(totRepassar)}</b></td>
     </tr>
   </tbody>
 </table>
 
-${trocas.length ? `<h2>Trocas com peças deste fornecedor</h2>
-<table>
-  <thead><tr><th>Data</th><th>Movimento</th><th>Produto</th><th class="num">Qtd</th><th class="num">Custo</th><th class="num">Repasse</th></tr></thead>
-  <tbody>
-    ${trocas.map(m => `<tr>
-      <td>${esc2(dataBr(m.data))} ${esc2(String(m.data || '').slice(11,16))}</td>
-      <td>${m.tipo === 'saiu' ? 'Saiu na troca (soma)' : `Voltou na troca (abate)${m.venda_origem_em ? ` — vendida em ${esc2(dataBr(m.venda_origem_em))}` : ''}`}</td>
-      <td>${esc2(m.produto)}</td>
-      <td class="num">${m.qtd}</td>
-      <td class="num">${moeda(m.custo)}</td>
-      <td class="num"><b>${m.tipo === 'saiu' ? '' : '−'}${moeda(m.repasse)}</b></td>
-    </tr>`).join('')}
-    <tr class="tr-total"><td colspan="5"><b>Saldo das trocas</b></td>
-      <td class="num"><b>${trocasMais - trocasMenos < 0 ? '−' : ''}${moeda(Math.abs(trocasMais - trocasMenos))}</b></td></tr>
-  </tbody>
-</table>` : ''}
-
 <h2>Resumo financeiro</h2>
 <div class="res">
   <div>
-    <div class="res-linha"><span>Peças vendidas</span><b>${totQtd} peça(s)</b></div>
+    <div class="res-linha"><span>Peças vendidas</span><b>${totPecas} peça(s)</b></div>
     <div class="res-linha"><span>Valor de tabela</span><b>${moeda(totVenda)}</b></div>
     ${totDesconto > 0.005 ? `<div class="res-linha"><span>Desconto no fechamento</span><b>−${moeda(totDesconto)}</b></div>` : ''}
+    ${trocas.length ? `<div class="res-linha"><span>Trocas (saiu − voltou)</span><b>${sinal(trocasVenda)}</b></div>` : ''}
     <div class="res-linha"><span>Recebido</span><b>${moeda(totRecebido)}</b></div>
-    <div class="res-linha"><span>Custo das peças</span><b>${moeda(totCusto)}</b></div>
   </div>
   <div>
+    <div class="res-linha"><span>Custo das peças</span><b>${moeda(totCusto)}</b></div>
     <div class="res-linha"><span>Fatia do lucro (fornecedor)</span><b>${moeda(totLucroForn)}</b></div>
     ${totCortesia > 0.005 ? `<div class="res-linha"><span>Cortesias (só o custo)</span><b>${moeda(totCortesia)}</b></div>` : ''}
-    ${trocas.length ? `<div class="res-linha"><span>Saldo das trocas</span><b>${trocasMais - trocasMenos < 0 ? '−' : ''}${moeda(Math.abs(trocasMais - trocasMenos))}</b></div>` : ''}
     <div class="res-linha dest"><span>TOTAL A REPASSAR</span><b>${moeda(totRepassar)}</b></div>
     <div class="res-linha suave"><span>Sobra para a loja</span><b>${moeda(totLoja)}</b></div>
   </div>

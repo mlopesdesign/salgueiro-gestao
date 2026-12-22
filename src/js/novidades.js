@@ -3,6 +3,14 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.17',
+    data: '2026-12-22',
+    titulo: 'Recibo do fornecedor igual à tabela da tela',
+    itens: [
+      '🖨️ O recibo de consignado impresso agora traz as trocas dentro da conta: recebido, custo, fatia do lucro, repasse e sobra da loja saem com os mesmos valores da tabela de comissão.'
+    ]
+  },
+  {
     versao: '3.43.16',
     data: '2026-12-22',
     titulo: 'Comissão de consignados já com as trocas dentro',
