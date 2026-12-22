@@ -628,17 +628,44 @@ async function abaEvento(corpo, opcoes) {
 
       // Trocas com peça consignada (v3.42.0): saiu soma, voltou abate.
       const _ct = r.consig_trocas || [];
+      // Resumo das trocas com consignado (v3.43.15): valor de venda x repasse x parte da loja.
+      const _ctResumo = (lista) => {
+        const r2 = n => Math.round(n * 100) / 100;
+        const sg = m => (m.tipo === 'saiu' ? 1 : -1);
+        const fmt = v => (v < -0.004 ? '-' : v > 0.004 ? '+' : '') + moeda(Math.abs(v));
+        const grupos = new Map();
+        for (const m of lista) {
+          const g = grupos.get(m.fornecedor_id) || { nome: m.fornecedor, qtd: 0, venda: 0, custo: 0, repasse: 0 };
+          g.qtd += sg(m) * m.qtd; g.venda += sg(m) * m.valor; g.custo += sg(m) * m.custo; g.repasse += sg(m) * m.repasse;
+          grupos.set(m.fornecedor_id, g);
+        }
+        const blocos = [...grupos.values()];
+        const tot = blocos.reduce((a, g) => ({ qtd: a.qtd + g.qtd, venda: a.venda + g.venda, custo: a.custo + g.custo, repasse: a.repasse + g.repasse }), { qtd: 0, venda: 0, custo: 0, repasse: 0 });
+        const linha = (rotulo, g, forte) => `<tr${forte ? ' class="ev-final"' : ''}><td colspan="4"><b>${rotulo}</b></td>
+            <td class="num">${g.qtd > 0 ? '+' : ''}${g.qtd}</td>
+            <td class="num"><b>${fmt(r2(g.venda))}</b></td><td class="num">${fmt(r2(g.custo))}</td>
+            <td class="num"><b>${fmt(r2(g.repasse))}</b></td></tr>
+          <tr><td colspan="7" style="text-align:right;font-size:12px">Parte da loja (valor de venda &minus; repasse)</td>
+            <td class="num"><b>${fmt(r2(g.venda - g.repasse))}</b></td></tr>`;
+        return (blocos.length > 1 ? blocos.map(g => linha('Saldo &mdash; ' + esc(g.nome), g, false)).join('') : '')
+          + linha('Total das trocas com consignado (saiu &minus; voltou)', tot, true)
+          + `<tr><td colspan="8" style="font-size:11.5px;color:var(--texto-suave);padding-top:6px;line-height:1.5">
+              O <b>valor de venda</b> &eacute; o que entra nos cart&otilde;es verdes do topo ("Vendas de consignados + trocas").
+              O <b>repasse</b> &eacute; o que vai para a coluna "&plusmn; Trocas" da tabela de comiss&atilde;o.
+              A diferen&ccedil;a entre os dois &eacute; a <b>parte da loja</b>: o que a loja ganha (ou deixa de ganhar) com essas pe&ccedil;as.</td></tr>`;
+      };
       if (_ct.length) {
         secH += tabela('🔁 Consignados nas trocas',
           `<th>Data / hora</th><th>Movimento</th><th>Fornecedor</th><th>Produto</th>
-           <th class="num">Qtd</th><th class="num">Custo</th><th class="num">Repasse</th>`,
+           <th class="num">Qtd</th><th class="num">Valor de venda</th><th class="num">Custo</th><th class="num">Repasse</th>`,
           _ct.map(m => `<tr><td>${dataBr(String(m.data).slice(0, 10))} <small>${esc(String(m.data).slice(11, 16))}</small></td>
             <td>${m.tipo === 'saiu' ? 'Saiu na troca <small>(soma ao repasse)</small>'
               : `Voltou na troca <small>(abate — ${m.venda_origem_em ? 'vendida em ' + dataBr(String(m.venda_origem_em).slice(0, 10)) : 'troca sem venda de origem'})</small>`}</td>
             <td>${esc(m.fornecedor)}</td><td>${esc(m.produto)}</td><td class="num">${m.qtd}</td>
+            <td class="num"><b style="color:${m.tipo === 'saiu' ? 'inherit' : 'var(--vermelho)'}">${m.tipo === 'saiu' ? '+' : '-'}${moeda(m.valor)}</b></td>
             <td class="num">${moeda(m.custo)}</td>
             <td class="num"><b style="color:${m.tipo === 'saiu' ? 'inherit' : 'var(--vermelho)'}">${m.tipo === 'saiu' ? '+' : '−'}${moeda(m.repasse)}</b></td></tr>`).join('')
-          + `<tr><td colspan="7" style="font-size:11.5px;color:var(--texto-suave);padding-top:8px;line-height:1.5">
+          + _ctResumo(_ct) + `<tr><td colspan="8" style="font-size:11.5px;color:var(--texto-suave);padding-top:8px;line-height:1.5">
               A peça consignada que <b>volta</b> numa troca já tinha sido repassada no dia em que foi vendida.
               Ela é abatida aqui, para o fornecedor não receber duas vezes quando a peça for vendida de novo.
               A peça que <b>sai</b> na troca entra no repasse. O saldo está na coluna “± Trocas” acima.</td></tr>`,

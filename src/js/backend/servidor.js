@@ -1028,13 +1028,32 @@ const rotas = {
       })), [8, 11, 7, 24, 30, 8, 22, 20, 15]);
     }
     if (s.consignado !== false && (r.consig_trocas || []).length) {
-      add('Consignado nas trocas', r.consig_trocas.map(m => ({
+      add('Consignado nas trocas', [...r.consig_trocas.map(m => ({
         'Data': String(m.data || '').slice(0, 10), 'Hora': String(m.data || '').slice(11, 16),
         'Movimento': m.tipo === 'saiu' ? 'Saiu na troca (soma)' : 'Voltou na troca (abate)',
         'Fornecedor': m.fornecedor, 'Produto': m.produto, 'Qtd': m.qtd,
-        'Vendida em': m.venda_origem_em || '', 'Custo': a2(m.custo),
+        'Vendida em': m.venda_origem_em || '', 'Valor de venda': a2(m.tipo === 'saiu' ? m.valor : -m.valor), 'Custo': a2(m.custo),
         'Repasse': a2(m.tipo === 'saiu' ? m.repasse : -m.repasse)
-      })), [11, 7, 24, 24, 30, 6, 16, 12, 12]);
+      })), ...((lista) => {
+        const sg = m => (m.tipo === 'saiu' ? 1 : -1);
+        const gr = new Map();
+        for (const m of lista) {
+          const g = gr.get(m.fornecedor_id) || { nome: m.fornecedor, v: 0, c: 0, p: 0 };
+          g.v += sg(m) * m.valor; g.c += sg(m) * m.custo; g.p += sg(m) * m.repasse;
+          gr.set(m.fornecedor_id, g);
+        }
+        const out = []; let tv = 0, tc = 0, tp = 0;
+        for (const g of gr.values()) {
+          tv += g.v; tc += g.c; tp += g.p;
+          if (gr.size > 1) {
+            out.push({ 'Movimento': 'Saldo \u2014 ' + g.nome, 'Valor de venda': a2(g.v), 'Custo': a2(g.c), 'Repasse': a2(g.p) });
+            out.push({ 'Movimento': 'Parte da loja (valor de venda \u2212 repasse) \u2014 ' + g.nome, 'Repasse': a2(g.v - g.p) });
+          }
+        }
+        out.push({ 'Movimento': 'TOTAL das trocas com consignado (saiu \u2212 voltou)', 'Valor de venda': a2(tv), 'Custo': a2(tc), 'Repasse': a2(tp) });
+        out.push({ 'Movimento': 'Parte da loja (valor de venda \u2212 repasse)', 'Repasse': a2(tv - tp) });
+        return out;
+      })(r.consig_trocas)], [11, 7, 24, 24, 30, 6, 16, 14, 12, 12]);
     }
     if (s.cortesias !== false && r.cortesias.length) {
       add('Cortesias', r.cortesias.map(x => ({

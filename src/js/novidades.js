@@ -3,6 +3,15 @@
 // técnico. A cada release nova, acrescente um bloco NO TOPO da lista.
 export const NOVIDADES = [
   {
+    versao: '3.43.15',
+    data: '2026-12-22',
+    titulo: 'Relat\u00f3rio de consignados: a diferen\u00e7a das trocas aparece sempre',
+    itens: [
+      '\ud83d\udd01 Na se\u00e7\u00e3o "Consignados nas trocas" agora aparecem tr\u00eas valores lado a lado: o valor de venda (o mesmo dos cart\u00f5es verdes do topo), o repasse ao fornecedor e a parte da loja, que \u00e9 a diferen\u00e7a entre os dois.',
+      '\ud83d\udcca O mesmo resumo vai para a planilha do Excel, na aba "Consignado nas trocas". Com mais de um fornecedor, cada um tem o seu saldo e o total geral fecha embaixo.'
+    ]
+  },
+  {
     versao: '3.43.14',
     data: '2026-12-17',
     titulo: 'Atualizações em repositório próprio',
